@@ -3,6 +3,23 @@ resolver = "3"
 members = ["client/*", "shared/*"]
 
 
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+
+# Prevent accidental panics and unfinished code
+unwrap_used = "warn"
+expect_used = "warn"
+todo = "warn"
+unimplemented = "warn"
+dbg_macro = "warn"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+unsafe_op_in_unsafe_fn = "warn"
+unused_qualifications = "warn"
+unused_must_use = "deny"
+
+
 [workspace.dependencies]
 # External
 winit = "0.30.13"

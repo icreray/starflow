@@ -3,6 +3,9 @@ name = "starflow_window"
 version = "0.0.1"
 edition = "2024"
 
+[lints]
+workspace = true
+
 
 [dependencies]
 starflow_core = { workspace = true }

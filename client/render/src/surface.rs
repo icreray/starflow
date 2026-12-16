@@ -30,7 +30,7 @@ impl Surface {
         })
     }
 
-    pub fn resize(&mut self, device: &Device, size: Size2<NonZeroU32>) {
+    pub fn _resize(&mut self, device: &Device, size: Size2<NonZeroU32>) {
         self.config.width = size.width.get();
         self.config.height = size.height.get();
         self.inner.configure(device, &self.config);
