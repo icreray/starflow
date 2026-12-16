@@ -1,0 +1,14 @@
+[package]
+name = "starflow_window"
+version = "0.0.1"
+edition = "2024"
+
+
+[dependencies]
+starflow_core = { workspace = true }
+starflow_utils = { workspace = true}
+
+winit = { workspace = true }
+
+derive_more = { workspace = true }
+thiserror = { workspace = true }

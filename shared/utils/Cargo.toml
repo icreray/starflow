@@ -1,0 +1,14 @@
+[package]
+name = "starflow_utils"
+version = "0.0.1"
+edition = "2024"
+
+
+[features]
+winit = ["dep:winit"]
+
+
+[dependencies]
+default = "0.1.2"
+
+winit = { workspace = true, optional = true }

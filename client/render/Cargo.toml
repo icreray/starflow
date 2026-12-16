@@ -1,0 +1,17 @@
+[package]
+name = "starflow_render"
+version = "0.0.1"
+edition = "2024"
+
+
+[features]
+winit = ["dep:winit", "starflow_utils/winit"]
+
+
+[dependencies]
+wgpu = { workspace = true }
+winit = { workspace = true, optional = true}
+
+thiserror = { workspace = true }
+
+starflow_utils = { workspace = true }

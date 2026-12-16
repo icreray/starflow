@@ -1,0 +1,22 @@
+[workspace]
+resolver = "3"
+members = ["client/*", "shared/*"]
+
+
+[workspace.dependencies]
+# External
+winit = "0.30.13"
+wgpu = "31.0.1"
+
+# Utilities
+derive_more = { version = "2.1.1", features = ["deref"]}
+anyhow = "1.0.105" 
+thiserror = "2.0.21"
+
+# Subcrates
+starflow_core = { path = "shared/core" }
+starflow_utils = { path = "shared/utils" }
+
+starflow_app = { path = "client/app" }
+starflow_window = { path = "client/window" }
+starflow_render = { path = "client/render" }

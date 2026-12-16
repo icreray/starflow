@@ -1,0 +1,8 @@
+# Rust build artifacts
+target
+**/*.rs.bk
+rustc-ice-*.txt
+
+# Cargo
+.cargo/config
+.cargo/config.toml

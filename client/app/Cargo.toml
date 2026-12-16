@@ -1,0 +1,16 @@
+[package]
+name = "starflow_app"
+version = "0.0.1"
+edition = "2024"
+
+[dependencies]
+starflow_core = { workspace = true }
+starflow_utils = { workspace = true }
+
+starflow_window = { workspace = true }
+starflow_render = { workspace = true, features = ["winit"]}
+
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+futures-lite = "2.6.1"
+env_logger = "0.11.11"
