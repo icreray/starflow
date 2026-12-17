@@ -1,3 +1,5 @@
+pub mod asset;
+
 mod context;
 mod renderer;
 mod surface;

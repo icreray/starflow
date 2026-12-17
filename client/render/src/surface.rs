@@ -40,6 +40,7 @@ impl Surface {
         &self,
         device: &Device
     ) -> Result<FrameStatus, SurfaceError> {
+        #[allow(clippy::enum_glob_use)]
         use CurrentSurfaceTexture::*;
 
         let texture = match self.inner.get_current_texture() {

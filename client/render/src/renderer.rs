@@ -5,12 +5,20 @@ use wgpu::{
     RenderPassDescriptor, StoreOp
 };
 
-use crate::{RendererCreateError, RendererSettings, context::GpuContext, surface::*};
+use starflow_utils::default;
+
+use crate::{
+    RendererCreateError, RendererSettings, SurfaceError,
+    asset::RenderAssets,
+    context::GpuContext,
+    surface::{FrameStatus, Surface, SurfaceTarget}
+};
 
 
 pub struct Renderer {
-    context: GpuContext,
-    surface: Surface
+    ctx: GpuContext,
+    surface: Surface,
+    _assets: RenderAssets
 }
 
 impl Renderer {
@@ -21,17 +29,21 @@ impl Renderer {
         let (context, surface) =
             GpuContext::try_new_with_surface(settings, target).await?;
 
-        Ok(Self { context, surface })
+        Ok(Self {
+            ctx: context,
+            surface,
+            _assets: default()
+        })
     }
 
     pub fn render(&self) -> Result<(), SurfaceError> {
-        let frame = match self.surface.acquire_next_frame(&self.context.device)? {
+        let frame = match self.surface.acquire_next_frame(&self.ctx.device)? {
             FrameStatus::Ready(frame) => frame,
             FrameStatus::Skipped => return Ok(())
         };
 
         let mut encoder = self
-            .context
+            .ctx
             .device
             .create_command_encoder(&CommandEncoderDescriptor { label: None });
 
@@ -54,8 +66,8 @@ impl Renderer {
             });
         }
 
-        self.context.queue.submit(iter::once(encoder.finish()));
-        self.context.queue.present(frame.surface);
+        self.ctx.queue.submit(iter::once(encoder.finish()));
+        self.ctx.queue.present(frame.surface);
         Ok(())
     }
 }
