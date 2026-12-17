@@ -11,7 +11,7 @@ starflow_core = { workspace = true }
 starflow_utils = { workspace = true }
 
 starflow_window = { workspace = true }
-starflow_render = { workspace = true, features = ["winit"]}
+starflow_render = { workspace = true, features = ["winit", "serde"] }
 
 anyhow = { workspace = true }
 thiserror = { workspace = true }

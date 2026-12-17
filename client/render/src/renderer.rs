@@ -9,7 +9,7 @@ use starflow_utils::default;
 
 use crate::{
     RendererCreateError, RendererSettings, SurfaceError,
-    asset::RenderAssets,
+    asset::{RenderAssetLoader, RenderAssets},
     context::GpuContext,
     surface::{FrameStatus, Surface, SurfaceTarget}
 };
@@ -18,7 +18,7 @@ use crate::{
 pub struct Renderer {
     ctx: GpuContext,
     surface: Surface,
-    _assets: RenderAssets
+    assets: RenderAssets
 }
 
 impl Renderer {
@@ -32,8 +32,16 @@ impl Renderer {
         Ok(Self {
             ctx: context,
             surface,
-            _assets: default()
+            assets: default()
         })
+    }
+
+    pub fn load_assets<F: Fn(RenderAssetLoader)>(&mut self, f: F) {
+        let loader = RenderAssetLoader {
+            device: &self.ctx.device,
+            assets: &mut self.assets
+        };
+        f(loader);
     }
 
     pub fn render(&self) -> Result<(), SurfaceError> {

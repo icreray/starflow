@@ -152,7 +152,7 @@ impl<T: RegistryTag> fmt::Debug for Handle<T> {
 }
 
 
-pub trait RegistryTag: 'static {
+pub trait RegistryTag: Sized + 'static {
     type Key: Eq + Hash;
     type Value;
 }

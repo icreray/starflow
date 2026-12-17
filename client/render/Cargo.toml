@@ -3,18 +3,23 @@ name = "starflow_render"
 version = "0.0.1"
 edition = "2024"
 
+
 [lints]
 workspace = true
 
 
 [features]
 winit = ["dep:winit", "starflow_utils/winit"]
+serde = ["dep:serde", "wgpu/serde"]
 
 
 [dependencies]
 wgpu = { workspace = true }
 winit = { workspace = true, optional = true}
 
+derive_more = { workspace = true }
 thiserror = { workspace = true }
 
 starflow_utils = { workspace = true }
+
+serde = { workspace = true, optional = true } 
