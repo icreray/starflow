@@ -19,23 +19,23 @@ use starflow_utils::{
 };
 
 use crate::asset::{
-    BindGroupLayouts, ComputePipelines, PipelineLayouts, RenderAssetTag, RenderAssets,
+    self, BindGroupLayouts, ComputePipelines, PipelineLayouts, RenderAssets,
     RenderPipelines, Shaders
 };
 
 
-pub trait RenderAssetDef
+pub trait Definition
 where RenderAssets: HasRegistry<Self::Tag>
 {
-    type Tag: RenderAssetTag;
+    type Tag: asset::Tag;
 
     fn build(&self, key: &str, device: &Device, assets: &RenderAssets) -> ResultOf<Self>;
 }
 
-pub type ValueOf<D> = <<D as RenderAssetDef>::Tag as RegistryTag>::Value;
-pub type HandleOf<D> = Handle<<D as RenderAssetDef>::Tag>;
-pub type ResultOf<D> = super::RenderAssetResult<ValueOf<D>>;
-pub type HandleResultOf<D> = super::RenderAssetResult<HandleOf<D>>;
+pub type ValueOf<D> = <<D as Definition>::Tag as RegistryTag>::Value;
+pub type HandleOf<D> = Handle<<D as Definition>::Tag>;
+pub type ResultOf<D> = super::Result<ValueOf<D>>;
+pub type HandleResultOf<D> = super::Result<HandleOf<D>>;
 
 
 // Shader
@@ -53,7 +53,7 @@ impl ShaderDef {
     }
 }
 
-impl RenderAssetDef for ShaderDef {
+impl Definition for ShaderDef {
     type Tag = Shaders;
 
     fn build(
@@ -78,7 +78,7 @@ pub struct BindGroupLayoutDef {
     pub entries: Vec<BindGroupLayoutEntry>
 }
 
-impl RenderAssetDef for BindGroupLayoutDef {
+impl Definition for BindGroupLayoutDef {
     type Tag = BindGroupLayouts;
 
     fn build(
@@ -105,7 +105,7 @@ pub struct PipelineLayoutDef {
     pub immediate_size: u32
 }
 
-impl RenderAssetDef for PipelineLayoutDef {
+impl Definition for PipelineLayoutDef {
     type Tag = PipelineLayouts;
 
     fn build(&self, key: &str, device: &Device, assets: &RenderAssets) -> ResultOf<Self> {
@@ -161,7 +161,7 @@ pub struct FragmentStateDef {
     pub targets: Vec<Option<ColorTargetState>>
 }
 
-impl RenderAssetDef for RenderPipelineDef {
+impl Definition for RenderPipelineDef {
     type Tag = RenderPipelines;
 
     fn build(&self, key: &str, device: &Device, assets: &RenderAssets) -> ResultOf<Self> {
@@ -228,7 +228,7 @@ pub struct ComputePipelineDef {
     pub module: String
 }
 
-impl RenderAssetDef for ComputePipelineDef {
+impl Definition for ComputePipelineDef {
     type Tag = ComputePipelines;
 
     fn build(&self, key: &str, device: &Device, assets: &RenderAssets) -> ResultOf<Self> {

@@ -17,11 +17,10 @@ use walkdir::WalkDir;
 use starflow_render::{
     Renderer,
     asset::{
-        RenderAssetError, RenderAssetKey, RenderAssetKind, RenderAssetLoader,
-        RenderAssetTag, RenderAssets,
+        self as rasset, RenderAssets, Tag,
         def::{
-            BindGroupLayoutDef, ComputePipelineDef, PipelineLayoutDef, RenderAssetDef,
-            RenderPipelineDef, ShaderDef
+            BindGroupLayoutDef, ComputePipelineDef, PipelineLayoutDef, RenderPipelineDef,
+            ShaderDef
         }
     }
 };
@@ -38,7 +37,7 @@ pub fn intialize_renderer(window: &Window) -> Result<Renderer, ClientAppError> {
     Ok(renderer)
 }
 
-fn load_render_assets(mut loader: RenderAssetLoader<'_>) -> Result<(), ClientAppError> {
+fn load_render_assets(mut loader: rasset::Loader<'_>) -> Result<(), ClientAppError> {
     let asset_root = std::env::current_dir()
         .map_err(|_| AssetLoadError::Root)?
         .join("assets");
@@ -67,14 +66,14 @@ fn load_render_assets(mut loader: RenderAssetLoader<'_>) -> Result<(), ClientApp
 
 
 fn load_shader_dir(
-    loader: &mut RenderAssetLoader<'_>,
+    loader: &mut rasset::Loader<'_>,
     directory: impl AsRef<Path>
 ) -> Result<(), AssetLoadError> {
     let directory = directory.as_ref();
     let files = collect_files(directory, "wgsl")?;
 
     tracing::info!(
-        kind = %RenderAssetKind::Shader,
+        kind = %rasset::Kind::Shader,
         count = %files.len(),
         "Loading asset category"
     );
@@ -97,8 +96,8 @@ fn load_shader_dir(
     Ok(())
 }
 
-fn load_ron_dir<D: RenderAssetDef>(
-    loader: &mut RenderAssetLoader<'_>,
+fn load_ron_dir<D: rasset::def::Definition>(
+    loader: &mut rasset::Loader<'_>,
     directory: impl AsRef<Path>
 ) -> Result<(), AssetLoadError>
 where
@@ -161,7 +160,7 @@ fn collect_files(
 }
 
 
-fn path_to_key(root: &Path, path: &Path) -> Result<RenderAssetKey, AssetLoadError> {
+fn path_to_key(root: &Path, path: &Path) -> Result<rasset::Key, AssetLoadError> {
     let key = path
         .strip_prefix(root)
         .map_err(|_| AssetLoadError::InvalidPath(path.into()))?
@@ -204,5 +203,5 @@ pub enum AssetLoadError {
     },
 
     #[error(transparent)]
-    Render(#[from] RenderAssetError)
+    Render(#[from] rasset::Error)
 }

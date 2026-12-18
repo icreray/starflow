@@ -21,32 +21,32 @@ pub struct RenderAssets {
     compute_pipelines: Registry<ComputePipelines>
 }
 
-pub type RenderAssetKey = Box<str>;
+pub type Key = Box<str>;
 
-pub trait RenderAssetTag: RegistryTag<Key = RenderAssetKey>
+pub trait Tag: RegistryTag<Key = Key>
 where RenderAssets: HasRegistry<Self>
 {
-    const KIND: RenderAssetKind;
+    const KIND: Kind;
 }
 
 macro_rules! define_render_assets {
     ($($visibility:vis $name:ident<$reg_ty:ty> { asset_ty: $ty:expr })+) => {
         $(
-            define_registry!($visibility $name<RenderAssetKey, $reg_ty>);
+            define_registry!($visibility $name<Key, $reg_ty>);
 
-            impl RenderAssetTag for $name {
-                const KIND: RenderAssetKind = $ty;
+            impl Tag for $name {
+                const KIND: Kind = $ty;
             }
         )*
     };
 }
 
 define_render_assets! {
-    pub Shaders<wgpu::ShaderModule> { asset_ty: RenderAssetKind::Shader }
-    pub BindGroupLayouts<wgpu::BindGroupLayout> { asset_ty: RenderAssetKind::BindGroupLayout }
-    pub PipelineLayouts<wgpu::PipelineLayout> { asset_ty: RenderAssetKind::PipelineLayout }
-    pub RenderPipelines<wgpu::RenderPipeline> { asset_ty: RenderAssetKind::RenderPipeline }
-    pub ComputePipelines<wgpu::ComputePipeline> { asset_ty: RenderAssetKind::ComputePipeline }
+    pub Shaders<wgpu::ShaderModule> { asset_ty: Kind::Shader }
+    pub BindGroupLayouts<wgpu::BindGroupLayout> { asset_ty: Kind::BindGroupLayout }
+    pub PipelineLayouts<wgpu::PipelineLayout> { asset_ty: Kind::PipelineLayout }
+    pub RenderPipelines<wgpu::RenderPipeline> { asset_ty: Kind::RenderPipeline }
+    pub ComputePipelines<wgpu::ComputePipeline> { asset_ty: Kind::ComputePipeline }
 }
 
 mark_as_multiregistry!(RenderAssets {
@@ -59,27 +59,22 @@ mark_as_multiregistry!(RenderAssets {
 
 impl RenderAssets {
     #[inline]
-    pub fn get_handle<T: RenderAssetTag>(&self, key: &str) -> Option<Handle<T>>
+    pub fn get_handle<T: Tag>(&self, key: &str) -> Option<Handle<T>>
     where Self: HasRegistry<T> {
         self.get_registry().get_handle(key)
     }
 
     #[inline]
-    pub fn get_or_missing_dep<T: RenderAssetTag>(
-        &self,
-        key: &str
-    ) -> RenderAssetResult<&T::Value>
-    where
-        Self: HasRegistry<T>
-    {
+    pub fn get_or_missing_dep<T: Tag>(&self, key: &str) -> Result<&T::Value>
+    where Self: HasRegistry<T> {
         let handle = self
             .get_handle(key)
-            .ok_or(RenderAssetError::missing_dependency::<T>(key.into()))?;
+            .ok_or(Error::missing_dependency::<T>(key.into()))?;
         Ok(&self[handle])
     }
 }
 
-impl<T: RenderAssetTag> Index<Handle<T>> for RenderAssets
+impl<T: Tag> Index<Handle<T>> for RenderAssets
 where Self: HasRegistry<T>
 {
     type Output = T::Value;
@@ -90,7 +85,7 @@ where Self: HasRegistry<T>
 
 
 #[derive(Clone, Copy, Display, Debug)]
-pub enum RenderAssetKind {
+pub enum Kind {
     Shader,
     BindGroupLayout,
     PipelineLayout,
@@ -99,33 +94,30 @@ pub enum RenderAssetKind {
 }
 
 #[derive(Error, Debug)]
-pub enum RenderAssetError {
+pub enum Error {
     #[error("Missing {kind} dependency {key}")]
-    MissingDependency {
-        kind: RenderAssetKind,
-        key: RenderAssetKey
-    }
+    MissingDependency { kind: Kind, key: Key }
 }
 
-impl RenderAssetError {
-    pub fn missing_dependency<T: RenderAssetTag>(key: RenderAssetKey) -> Self
+impl Error {
+    pub fn missing_dependency<T: Tag>(key: Key) -> Self
     where RenderAssets: HasRegistry<T> {
         Self::MissingDependency { kind: T::KIND, key }
     }
 }
 
-pub type RenderAssetResult<T> = Result<T, RenderAssetError>;
+pub type Result<T> = core::result::Result<T, Error>;
 
 
-pub struct RenderAssetLoader<'loader> {
+pub struct Loader<'loader> {
     pub(crate) device: &'loader Device,
     pub(crate) assets: &'loader mut RenderAssets
 }
 
-impl<'l> RenderAssetLoader<'l> {
-    pub fn load<D: def::RenderAssetDef>(
+impl<'l> Loader<'l> {
+    pub fn load<D: def::Definition>(
         &mut self,
-        key: impl Into<RenderAssetKey>,
+        key: impl Into<Key>,
         definition: &D
     ) -> def::HandleResultOf<D>
     where
