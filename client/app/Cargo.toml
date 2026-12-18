@@ -13,11 +13,13 @@ starflow_utils = { workspace = true }
 starflow_window = { workspace = true }
 starflow_render = { workspace = true, features = ["winit", "serde"] }
 
+tracing = { workspace = true }
+tracing-subscriber = { version = "0.3.24", features = ["env-filter", "fmt"] }
+
 anyhow = { workspace = true }
 thiserror = { workspace = true }
 serde = { workspace = true }
 
 futures-lite = "2.6.1"
-env_logger = "0.11.11"
 ron = "0.12.3"
 walkdir = "3.1.1"

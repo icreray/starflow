@@ -5,7 +5,8 @@ use std::{
     fs::{self, File},
     io::{self, BufReader},
     ops::Deref,
-    path::{Path, PathBuf}
+    path::{Path, PathBuf},
+    time::Instant
 };
 
 use futures_lite::future;
@@ -16,7 +17,8 @@ use walkdir::WalkDir;
 use starflow_render::{
     Renderer,
     asset::{
-        RenderAssetError, RenderAssetKey, RenderAssetLoader, RenderAssets,
+        RenderAssetError, RenderAssetKey, RenderAssetKind, RenderAssetLoader,
+        RenderAssetTag, RenderAssets,
         def::{
             BindGroupLayoutDef, ComputePipelineDef, PipelineLayoutDef, RenderAssetDef,
             RenderPipelineDef, ShaderDef
@@ -41,6 +43,9 @@ fn load_render_assets(mut loader: RenderAssetLoader<'_>) -> Result<(), ClientApp
         .map_err(|_| AssetLoadError::Root)?
         .join("assets");
 
+    let started = Instant::now();
+    tracing::info!(root = %asset_root.display(), "Loading render assets");
+
     load_shader_dir(&mut loader, asset_root.join("shaders"))?;
     load_ron_dir::<BindGroupLayoutDef>(
         &mut loader,
@@ -52,6 +57,11 @@ fn load_render_assets(mut loader: RenderAssetLoader<'_>) -> Result<(), ClientApp
     load_ron_dir::<RenderPipelineDef>(&mut loader, pipelines_root.join("render"))?;
     load_ron_dir::<ComputePipelineDef>(&mut loader, pipelines_root.join("compute"))?;
 
+    tracing::info!(
+        elapsed = ?started.elapsed(),
+        "Finished loading render assets"
+    );
+
     Ok(())
 }
 
@@ -61,8 +71,15 @@ fn load_shader_dir(
     directory: impl AsRef<Path>
 ) -> Result<(), AssetLoadError> {
     let directory = directory.as_ref();
+    let files = collect_files(directory, "wgsl")?;
 
-    for path in collect_files(directory, "wgsl")? {
+    tracing::info!(
+        kind = %RenderAssetKind::Shader,
+        count = %files.len(),
+        "Loading asset category"
+    );
+
+    for path in files {
         let key = path_to_key(directory, &path)?;
 
         let source =
@@ -74,6 +91,7 @@ fn load_shader_dir(
         let definition = ShaderDef { source };
 
         loader.load(key, &definition)?;
+        tracing::debug!(path = %path.display(), "Loaded asset");
     }
 
     Ok(())
@@ -88,8 +106,15 @@ where
     RenderAssets: HasRegistry<D::Tag>
 {
     let directory = directory.as_ref();
+    let files = collect_files(directory, "ron")?;
 
-    for path in collect_files(directory, "ron")? {
+    tracing::info!(
+        kind = %D::Tag::KIND,
+        count = %files.len(),
+        "Loading asset category"
+    );
+
+    for path in files {
         let file = File::open(&path).map_err(|e| AssetLoadError::Read {
             path: path.clone(),
             source: e
@@ -102,6 +127,7 @@ where
         })?;
         let key = path_to_key(directory, &path)?;
         loader.load(key, &definition)?;
+        tracing::debug!(path = %path.display(), "Loaded asset");
     }
 
     Ok(())
