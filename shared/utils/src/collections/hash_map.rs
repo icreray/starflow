@@ -1,10 +1,8 @@
+use derive_more::{Deref, DerefMut};
 pub use foldhash::fast::{FixedState, FoldHasher as DefaultHasher};
 pub use hashbrown::HashMap;
 
-use std::{
-    hash::BuildHasher,
-    ops::{Deref, DerefMut}
-};
+use std::hash::BuildHasher;
 
 use crate::default;
 
@@ -12,7 +10,7 @@ use crate::default;
 // TODO: Implement collection traits
 /// Fast determenistic hash map
 #[repr(transparent)]
-#[derive(Clone, Debug)]
+#[derive(Clone, Deref, DerefMut, Debug)]
 pub struct FixedHashMap<K, V>(HashMap<K, V, FixedHasher>);
 
 impl<K, V> Default for FixedHashMap<K, V> {
@@ -44,18 +42,6 @@ where HashMap<K, V, FixedHasher>: PartialEq
 }
 
 impl<K, V> Eq for FixedHashMap<K, V> where HashMap<K, V, FixedHasher>: Eq {}
-
-impl<K, V> Deref for FixedHashMap<K, V> {
-    type Target = HashMap<K, V, FixedHasher>;
-
-    #[inline]
-    fn deref(&self) -> &Self::Target { &self.0 }
-}
-
-impl<K, V> DerefMut for FixedHashMap<K, V> {
-    #[inline]
-    fn deref_mut(&mut self) -> &mut Self::Target { &mut self.0 }
-}
 
 
 #[derive(Clone, Copy, Default, Debug)]
