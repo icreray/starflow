@@ -29,9 +29,7 @@ where RenderAssets: HasRegistry<Self::Tag>
 {
     type Tag: RenderAssetTag;
 
-    fn key(&self) -> &str;
-
-    fn build(&self, device: &Device, assets: &RenderAssets) -> ResultOf<Self>;
+    fn build(&self, key: &str, device: &Device, assets: &RenderAssets) -> ResultOf<Self>;
 }
 
 pub type ValueOf<D> = <<D as RenderAssetDef>::Tag as RegistryTag>::Value;
@@ -44,18 +42,20 @@ pub type HandleResultOf<D> = super::RenderAssetResult<HandleOf<D>>;
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug)]
 pub struct ShaderDef {
-    pub key: String,
     pub source: String
 }
 
 impl RenderAssetDef for ShaderDef {
     type Tag = Shaders;
 
-    fn key(&self) -> &str { &self.key }
-
-    fn build(&self, device: &Device, _assets: &RenderAssets) -> ResultOf<Self> {
+    fn build(
+        &self,
+        key: &str,
+        device: &Device,
+        _assets: &RenderAssets
+    ) -> ResultOf<Self> {
         Ok(device.create_shader_module(wgpu::ShaderModuleDescriptor {
-            label: Some(&self.key),
+            label: Some(key),
             source: wgpu::ShaderSource::Wgsl(self.source.clone().into())
         }))
     }
@@ -66,18 +66,20 @@ impl RenderAssetDef for ShaderDef {
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug)]
 pub struct BindGroupLayoutDef {
-    pub key: String,
     pub entries: Vec<BindGroupLayoutEntry>
 }
 
 impl RenderAssetDef for BindGroupLayoutDef {
     type Tag = BindGroupLayouts;
 
-    fn key(&self) -> &str { &self.key }
-
-    fn build(&self, device: &Device, _assets: &RenderAssets) -> ResultOf<Self> {
+    fn build(
+        &self,
+        key: &str,
+        device: &Device,
+        _assets: &RenderAssets
+    ) -> ResultOf<Self> {
         Ok(device.create_bind_group_layout(&BindGroupLayoutDescriptor {
-            label: Some(&self.key),
+            label: Some(key),
             entries: self.entries.as_slice()
         }))
     }
@@ -88,7 +90,6 @@ impl RenderAssetDef for BindGroupLayoutDef {
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug)]
 pub struct PipelineLayoutDef {
-    pub key: String,
     pub bind_group_layouts: Vec<Option<String>>,
     pub immediate_size: u32
 }
@@ -96,9 +97,7 @@ pub struct PipelineLayoutDef {
 impl RenderAssetDef for PipelineLayoutDef {
     type Tag = PipelineLayouts;
 
-    fn key(&self) -> &str { &self.key }
-
-    fn build(&self, device: &Device, assets: &RenderAssets) -> ResultOf<Self> {
+    fn build(&self, key: &str, device: &Device, assets: &RenderAssets) -> ResultOf<Self> {
         let layouts = self
             .bind_group_layouts
             .iter()
@@ -106,7 +105,7 @@ impl RenderAssetDef for PipelineLayoutDef {
             .collect::<Result<Box<_>, _>>()?;
 
         Ok(device.create_pipeline_layout(&PipelineLayoutDescriptor {
-            label: Some(&self.key),
+            label: Some(key),
             bind_group_layouts: &layouts,
             immediate_size: self.immediate_size
         }))
@@ -118,7 +117,6 @@ impl RenderAssetDef for PipelineLayoutDef {
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug)]
 pub struct RenderPipelineDef {
-    pub key: String,
     pub layout: Option<String>,
     pub vertex: VertexStateDef,
     pub primitive: PrimitiveState,
@@ -151,9 +149,7 @@ pub struct FragmentStateDef {
 impl RenderAssetDef for RenderPipelineDef {
     type Tag = RenderPipelines;
 
-    fn key(&self) -> &str { &self.key }
-
-    fn build(&self, device: &Device, assets: &RenderAssets) -> ResultOf<Self> {
+    fn build(&self, key: &str, device: &Device, assets: &RenderAssets) -> ResultOf<Self> {
         let layout = self
             .layout
             .as_ref()
@@ -194,7 +190,7 @@ impl RenderAssetDef for RenderPipelineDef {
 
 
         Ok(device.create_render_pipeline(&RenderPipelineDescriptor {
-            label: Some(&self.key),
+            label: Some(key),
             layout,
             vertex,
             primitive: self.primitive,
@@ -211,7 +207,6 @@ impl RenderAssetDef for RenderPipelineDef {
 // ComputePipeline
 
 pub struct ComputePipelineDef {
-    pub key: String,
     pub layout: Option<String>,
     pub module: String
 }
@@ -219,9 +214,7 @@ pub struct ComputePipelineDef {
 impl RenderAssetDef for ComputePipelineDef {
     type Tag = ComputePipelines;
 
-    fn key(&self) -> &str { &self.key }
-
-    fn build(&self, device: &Device, assets: &RenderAssets) -> ResultOf<Self> {
+    fn build(&self, key: &str, device: &Device, assets: &RenderAssets) -> ResultOf<Self> {
         let layout = self
             .layout
             .as_ref()
@@ -229,7 +222,7 @@ impl RenderAssetDef for ComputePipelineDef {
             .transpose()?;
 
         Ok(device.create_compute_pipeline(&ComputePipelineDescriptor {
-            label: Some(&self.key),
+            label: Some(key),
             layout,
             module: assets.get_or_missing_dep::<Shaders>(&self.module)?,
             entry_point: None,

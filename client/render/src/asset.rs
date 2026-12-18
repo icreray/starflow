@@ -125,13 +125,14 @@ pub struct RenderAssetLoader<'assets> {
 impl<'a> RenderAssetLoader<'a> {
     pub fn create<D: def::RenderAssetDef>(
         &mut self,
+        key: impl Into<RenderAssetKey>,
         definition: &D
     ) -> def::HandleResultOf<D>
     where
         RenderAssets: HasRegistry<D::Tag>
     {
-        let key = definition.key().into();
-        let asset = definition.build(self.device, self.assets)?;
+        let key = key.into();
+        let asset = definition.build(&key, self.device, self.assets)?;
         Ok(self.assets.get_registry_mut().set(key, asset))
     }
 }
