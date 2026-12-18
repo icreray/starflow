@@ -117,13 +117,13 @@ impl RenderAssetError {
 pub type RenderAssetResult<T> = Result<T, RenderAssetError>;
 
 
-pub struct RenderAssetLoader<'assets> {
-    pub(crate) device: &'assets Device,
-    pub(crate) assets: &'assets mut RenderAssets
+pub struct RenderAssetLoader<'loader> {
+    pub(crate) device: &'loader Device,
+    pub(crate) assets: &'loader mut RenderAssets
 }
 
-impl<'a> RenderAssetLoader<'a> {
-    pub fn create<D: def::RenderAssetDef>(
+impl<'l> RenderAssetLoader<'l> {
+    pub fn load<D: def::RenderAssetDef>(
         &mut self,
         key: impl Into<RenderAssetKey>,
         definition: &D

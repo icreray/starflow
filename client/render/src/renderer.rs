@@ -36,12 +36,11 @@ impl Renderer {
         })
     }
 
-    pub fn load_assets<F: Fn(RenderAssetLoader)>(&mut self, f: F) {
-        let loader = RenderAssetLoader {
+    pub fn asset_loader(&mut self) -> RenderAssetLoader<'_> {
+        RenderAssetLoader {
             device: &self.ctx.device,
             assets: &mut self.assets
-        };
-        f(loader);
+        }
     }
 
     pub fn render(&self) -> Result<(), SurfaceError> {
