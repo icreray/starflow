@@ -45,6 +45,14 @@ pub struct ShaderDef {
     pub source: String
 }
 
+impl ShaderDef {
+    pub fn from_source(source: impl Into<String>) -> Self {
+        Self {
+            source: source.into()
+        }
+    }
+}
+
 impl RenderAssetDef for ShaderDef {
     type Tag = Shaders;
 
@@ -65,6 +73,7 @@ impl RenderAssetDef for ShaderDef {
 // BindGroupLayout
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct BindGroupLayoutDef {
     pub entries: Vec<BindGroupLayoutEntry>
 }
@@ -89,8 +98,10 @@ impl RenderAssetDef for BindGroupLayoutDef {
 // PipelineLayout
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct PipelineLayoutDef {
     pub bind_group_layouts: Vec<Option<String>>,
+    #[cfg_attr(feature = "serde", serde(default))]
     pub immediate_size: u32
 }
 
@@ -116,6 +127,7 @@ impl RenderAssetDef for PipelineLayoutDef {
 // RenderPipeline
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct RenderPipelineDef {
     pub layout: Option<String>,
     pub vertex: VertexStateDef,
@@ -127,13 +139,15 @@ pub struct RenderPipelineDef {
 }
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct VertexStateDef {
     pub module: String,
     pub buffers: Vec<Option<VertexBufferLayout>>
 }
 
-// TODO: Add custom serialization/deserialization
+// TODO: Add custom serialization/deserialization for vertex attributes
 #[derive(Clone, PartialEq, Eq, Hash, Debug)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct VertexBufferLayout {
     pub array_stride: BufferAddress,
     pub step_mode: VertexStepMode,
@@ -141,6 +155,7 @@ pub struct VertexBufferLayout {
 }
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct FragmentStateDef {
     pub module: String,
     pub targets: Vec<Option<ColorTargetState>>
@@ -206,6 +221,8 @@ impl RenderAssetDef for RenderPipelineDef {
 
 // ComputePipeline
 
+#[derive(Clone, PartialEq, Eq, Hash, Debug)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct ComputePipelineDef {
     pub layout: Option<String>,
     pub module: String
