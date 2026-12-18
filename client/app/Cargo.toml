@@ -15,5 +15,9 @@ starflow_render = { workspace = true, features = ["winit", "serde"] }
 
 anyhow = { workspace = true }
 thiserror = { workspace = true }
+serde = { workspace = true }
+
 futures-lite = "2.6.1"
 env_logger = "0.11.11"
+ron = "0.12.3"
+walkdir = "3.1.1"

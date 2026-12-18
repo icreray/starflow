@@ -1,10 +1,12 @@
-use futures_lite::future;
+mod render;
+
 use thiserror::Error;
 
 use starflow_core::{App, AppExit, AppInit, AppRunner};
 use starflow_render::{Renderer, RendererCreateError, SurfaceError};
-use starflow_utils::default;
 use starflow_window::{Window, WindowedRunner};
+
+use crate::render::{AssetLoadError, intialize_renderer};
 
 
 struct ClientApp {
@@ -16,7 +18,7 @@ struct ClientApp {
 impl AppInit<Window> for ClientApp {
     fn try_new(window: Window) -> Result<Self, ClientAppError> {
         window.set_title("Starflow");
-        let renderer = future::block_on(Renderer::try_new(default(), window.clone()))?;
+        let renderer = intialize_renderer(&window)?;
         Ok(Self { window, renderer })
     }
 }
@@ -46,5 +48,7 @@ enum ClientAppError {
     #[error("Failed to create renderer")]
     CreateRenderer(#[from] RendererCreateError),
     #[error("Failed to aquire surface")]
-    SurfaceError(#[from] SurfaceError)
+    SurfaceError(#[from] SurfaceError),
+    #[error("Failed to load render assets")]
+    RenderAssetError(#[from] AssetLoadError)
 }

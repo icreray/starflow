@@ -9,7 +9,7 @@ use derive_more::Deref;
 
 pub type WinitWindow = winit::window::Window;
 
-#[derive(Deref)]
+#[derive(Clone, Deref)]
 pub struct Window {
     pub(crate) window: Arc<WinitWindow>
 }
