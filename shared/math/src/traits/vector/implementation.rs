@@ -1,0 +1,244 @@
+use super::{FloatVec, MaskVec, SignedVec, Vector, sealed};
+use crate::vector::{bool::*, *};
+
+
+macro_rules! impl_fn {
+    ($type:ty {$(fn $fn_name:ident($($args:tt)*) $(-> $ret:ty)?;)+}) => {
+        $(impl_fn!(@impl $type, $fn_name($($args)*) $(-> $ret)?);)+
+    };
+    // &mut self receiver
+    (@impl $type:ty, $fn_name:ident(&mut self $(, $arg:ident : $arg_ty:ty)*) $(-> $ret:ty)?) => {
+        #[inline]
+        fn $fn_name(&mut self $(, $arg: $arg_ty)*) $(-> $ret)? {
+            <$type>::$fn_name(self $(, $arg)*)
+        }
+    };
+    // &self receiver
+    (@impl $type:ty, $fn_name:ident(&self $(, $arg:ident : $arg_ty:ty)*) $(-> $ret:ty)?) => {
+        #[inline]
+        fn $fn_name(&self $(, $arg: $arg_ty)*) $(-> $ret)? {
+            <$type>::$fn_name(self $(, $arg)*)
+        }
+    };
+    // self receiver
+    (@impl $type:ty, $fn_name:ident(self $(, $arg:ident : $arg_ty:ty)*) $(-> $ret:ty)?) => {
+        #[inline]
+        fn $fn_name(self $(, $arg: $arg_ty)*) $(-> $ret)? {
+            <$type>::$fn_name(self $(, $arg)*)
+        }
+    };
+    // Regular arguments without a receiver
+    (@impl $type:ty, $fn_name:ident($($arg:ident : $arg_ty:ty),*) $(-> $ret:ty)?) => {
+        #[inline]
+        fn $fn_name($($arg: $arg_ty),*) $(-> $ret)? {
+            <$type>::$fn_name($($arg),*)
+        }
+    };
+}
+
+
+macro_rules! impl_vector {
+    ($scalar:ty => {$(($type:ty, $dim:literal, $mask:ty)),+}) => {
+        $(
+            impl sealed::Sealed for $type {}
+            impl Vector for $type {
+                type Scalar = $scalar;
+                type Mask = $mask;
+
+                type Array = [Self::Scalar; $dim];
+                type Axes = [Self; $dim];
+
+                const DIM: usize = $dim;
+
+                const ZERO: Self = <$type>::ZERO;
+                const ONE: Self = <$type>::ONE;
+                const MIN: Self = <$type>::MIN;
+                const MAX: Self = <$type>::MAX;
+                const AXES: Self::Axes = <$type>::AXES;
+
+                fn map<F>(self, f: F) -> Self
+                where F: FnMut(Self::Scalar) -> Self::Scalar { <$type>::map(self, f) }
+
+                impl_fn!($type {
+                    fn splat(v: Self::Scalar) -> Self;
+                    fn from_array(a: Self::Array) -> Self;
+                    fn to_array(&self) -> Self::Array;
+                    fn from_slice(slice: &[Self::Scalar]) -> Self;
+                    fn write_to_slice(self, slice: &mut [Self::Scalar]);
+                    fn select(mask: Self::Mask, if_true: Self, if_false: Self) -> Self;
+                    fn dot(self, rhs: Self) -> Self::Scalar;
+                    fn dot_into_vec(self, rhs: Self) -> Self;
+                    fn min(self, rhs: Self) -> Self;
+                    fn max(self, rhs: Self) -> Self;
+                    fn clamp(self, min: Self, max: Self) -> Self;
+                    fn min_element(self) -> Self::Scalar;
+                    fn max_element(self) -> Self::Scalar;
+                    fn min_position(self) -> usize;
+                    fn max_position(self) -> usize;
+                    fn element_sum(self) -> Self::Scalar;
+                    fn element_product(self) -> Self::Scalar;
+                    fn cmpeq(self, rhs: Self) -> Self::Mask;
+                    fn cmpne(self, rhs: Self) -> Self::Mask;
+                    fn cmpge(self, rhs: Self) -> Self::Mask;
+                    fn cmpgt(self, rhs: Self) -> Self::Mask;
+                    fn cmple(self, rhs: Self) -> Self::Mask;
+                    fn cmplt(self, rhs: Self) -> Self::Mask;
+                    fn length_squared(self) -> Self::Scalar;
+                });
+            }
+        )*
+    };
+}
+
+impl_vector!(f32 => {
+    (Vec2, 2, Vec2B), (Vec3, 3, Vec3B), (Vec3A, 3, Vec3BA), (Vec4, 4, Vec4BA)
+});
+impl_vector!(f64 => {
+    (Vec2D, 2, Vec2B), (Vec3D, 3, Vec3B), (Vec4D, 4, Vec4B)
+});
+impl_vector!(i8 => {
+    (Vec2I8, 2, Vec2B), (Vec3I8, 3, Vec3B), (Vec4I8, 4, Vec4B)
+});
+impl_vector!(i16 => {
+    (Vec2I16, 2, Vec2B), (Vec3I16, 3, Vec3B), (Vec4I16, 4, Vec4B)
+});
+impl_vector!(i32 => {
+    (Vec2I32, 2, Vec2B), (Vec3I32, 3, Vec3B), (Vec4I32, 4, Vec4B)
+});
+impl_vector!(i64 => {
+    (Vec2I64, 2, Vec2B), (Vec3I64, 3, Vec3B), (Vec4I64, 4, Vec4B)
+});
+impl_vector!(u8 => {
+    (Vec2U8, 2, Vec2B), (Vec3U8, 3, Vec3B), (Vec4U8, 4, Vec4B)
+});
+impl_vector!(u16 => {
+    (Vec2U16, 2, Vec2B), (Vec3U16, 3, Vec3B), (Vec4U16, 4, Vec4B)
+});
+impl_vector!(u32 => {
+    (Vec2U32, 2, Vec2B), (Vec3U32, 3, Vec3B), (Vec4U32, 4, Vec4B)
+});
+impl_vector!(u64 => {
+    (Vec2U64, 2, Vec2B), (Vec3U64, 3, Vec3B), (Vec4U64, 4, Vec4B)
+});
+
+
+macro_rules! impl_mask_vector {
+    ($(($dim:literal, $($type:ty),+)),+) => {
+        $($(
+            impl sealed::Sealed for $type {}
+            impl MaskVec for $type {
+                type Array = [bool; $dim];
+
+                const DIM: usize = $dim;
+
+                const FALSE: Self = <$type>::FALSE;
+                const TRUE: Self = <$type>::TRUE;
+
+                impl_fn!($type {
+                    fn splat(v: bool) -> Self;
+                    fn from_array(a: Self::Array) -> Self;
+                    fn bitmask(self) -> u32;
+                    fn any(self) -> bool;
+                    fn all(self) -> bool;
+                    fn test(self, index: usize) -> bool;
+                    fn set(&mut self, index: usize, value: bool);
+                });
+            }
+        )*)*
+    };
+}
+
+impl_mask_vector!((2, Vec2B), (3, Vec3B, Vec3BA), (4, Vec4B, Vec4BA));
+
+
+macro_rules! impl_signed_vector {
+    ($($type:ty),+) => {
+        $(
+            impl SignedVec for $type
+            {
+                const NEG_ONE: Self = <$type>::NEG_ONE;
+
+                impl_fn!($type {
+                    fn abs(self) -> Self;
+                    fn signum(self) -> Self;
+                    fn is_negative_bitmask(self) -> u32;
+                    fn is_negative_mask(self) -> Self::Mask;
+                    fn distance_squared(self, rhs: Self) -> Self::Scalar;
+                    fn div_euclid(self, rhs: Self) -> Self;
+                    fn rem_euclid(self, rhs: Self) -> Self;
+                });
+            }
+        )*
+    };
+}
+
+impl_signed_vector!(
+    Vec2I8, Vec2I16, Vec2I32, Vec2I64, Vec2, Vec2D, Vec3I8, Vec3I16, Vec3I32, Vec3I64,
+    Vec3, Vec3A, Vec3D, Vec4I8, Vec4I16, Vec4I32, Vec4I64, Vec4, Vec4D
+);
+
+
+macro_rules! impl_float_vector {
+    ($($type:ty),+) => {
+        $(
+            impl FloatVec for $type {
+                const NAN: Self = <$type>::NAN;
+                const INFINITY: Self = <$type>::INFINITY;
+                const NEG_INFINITY: Self = <$type>::NEG_INFINITY;
+
+                impl_fn!($type {
+                    fn copysign(self, rhs: Self) -> Self;
+                    fn is_finite(self) -> bool;
+                    fn is_finite_mask(self) -> Self::Mask;
+                    fn is_nan(self) -> bool;
+                    fn is_nan_mask(self) -> Self::Mask;
+                    fn length(self) -> Self::Scalar;
+                    fn length_recip(self) -> Self::Scalar;
+                    fn distance(self, rhs: Self) -> Self::Scalar;
+                    fn normalize(self) -> Self;
+                    fn try_normalize(self) -> Option<Self>;
+                    fn normalize_or(self, fallback: Self) -> Self;
+                    fn normalize_or_zero(self) -> Self;
+                    fn normalize_and_length(self) -> (Self, Self::Scalar);
+                    fn is_normalized(self) -> bool;
+                    fn project_onto(self, rhs: Self) -> Self;
+                    fn reject_from(self, rhs: Self) -> Self;
+                    fn project_onto_normalized(self, rhs: Self) -> Self;
+                    fn reject_from_normalized(self, rhs: Self) -> Self;
+                    fn round(self) -> Self;
+                    fn floor(self) -> Self;
+                    fn ceil(self) -> Self;
+                    fn trunc(self) -> Self;
+                    fn step(self, rhs: Self) -> Self;
+                    fn smoothstep(self, edge0: Self, edge1: Self) -> Self;
+                    fn saturate(self) -> Self;
+                    fn fract(self) -> Self;
+                    fn fract_gl(self) -> Self;
+                    fn exp(self) -> Self;
+                    fn exp2(self) -> Self;
+                    fn ln(self) -> Self;
+                    fn log2(self) -> Self;
+                    fn powf(self, n: Self::Scalar) -> Self;
+                    fn sqrt(self) -> Self;
+                    fn cos(self) -> Self;
+                    fn sin(self) -> Self;
+                    fn sin_cos(self) -> (Self, Self);
+                    fn recip(self) -> Self;
+                    fn lerp(self, rhs: Self, s: Self::Scalar) -> Self;
+                    fn lerp_monotonic(self, rhs: Self, s: Self::Scalar) -> Self;
+                    fn move_towards(self, rhs: Self, d: Self::Scalar) -> Self;
+                    fn midpoint(self, rhs: Self) -> Self;
+                    fn abs_diff_eq(self, rhs: Self, max_abs_diff: Self::Scalar) -> bool;
+                    fn clamp_length(self, min: Self::Scalar, max: Self::Scalar) -> Self;
+                    fn clamp_length_max(self, max: Self::Scalar) -> Self;
+                    fn clamp_length_min(self, min: Self::Scalar) -> Self;
+                    fn mul_add(self, a: Self, b: Self) -> Self;
+                    fn reflect(self, normal: Self) -> Self;
+                    fn refract(self, normal: Self, eta: Self::Scalar) -> Self;
+                });
+            }
+        )*
+    };
+}
+
+impl_float_vector!(Vec2, Vec2D, Vec3, Vec3A, Vec3D, Vec4, Vec4D);

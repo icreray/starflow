@@ -35,7 +35,7 @@ thiserror = "2.0.21"
 # Subcrates
 starflow_core = { path = "shared/core" }
 starflow_utils = { path = "shared/utils" }
+starflow_math = { path = "shared/math" }
 
-starflow_app = { path = "client/app" }
 starflow_window = { path = "client/window" }
 starflow_render = { path = "client/render" }

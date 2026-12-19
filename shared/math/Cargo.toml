@@ -1,0 +1,13 @@
+[package]
+name = "starflow_math"
+version = "0.0.1"
+edition = "2024"
+
+[lints]
+workspace = true
+
+[dependencies]
+glam = "0.34.3"
+num-traits = "0.2.19"
+
+derive_more = { workspace = true, features = ["deref"] }
