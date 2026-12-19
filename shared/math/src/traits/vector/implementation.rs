@@ -1,5 +1,11 @@
-use super::{FloatVec, MaskVec, SignedVec, Vector, sealed};
-use crate::vector::{bool::*, *};
+use super::{
+    FloatVec, IntVec, IntVecRefOps, MaskVec, MaskVecRefOps, SignedVec, Vector,
+    VectorRefOps, sealed
+};
+use crate::{
+    traits::SignedInt,
+    vector::{bool::*, *}
+};
 
 
 macro_rules! impl_fn {
@@ -41,6 +47,7 @@ macro_rules! impl_vector {
     ($scalar:ty => {$(($type:ty, $dim:literal, $mask:ty)),+}) => {
         $(
             impl sealed::Sealed for $type {}
+
             impl Vector for $type {
                 type Scalar = $scalar;
                 type Mask = $mask;
@@ -86,6 +93,8 @@ macro_rules! impl_vector {
                     fn length_squared(self) -> Self::Scalar;
                 });
             }
+
+            impl VectorRefOps for $type {}
         )*
     };
 }
@@ -126,6 +135,7 @@ macro_rules! impl_mask_vector {
     ($(($dim:literal, $($type:ty),+)),+) => {
         $($(
             impl sealed::Sealed for $type {}
+
             impl MaskVec for $type {
                 type Array = [bool; $dim];
 
@@ -144,6 +154,8 @@ macro_rules! impl_mask_vector {
                     fn set(&mut self, index: usize, value: bool);
                 });
             }
+
+            impl MaskVecRefOps for $type {}
         )*)*
     };
 }
@@ -242,3 +254,48 @@ macro_rules! impl_float_vector {
 }
 
 impl_float_vector!(Vec2, Vec2D, Vec3, Vec3A, Vec3D, Vec4, Vec4D);
+
+
+macro_rules! impl_int_vector {
+    (signed: $($type:ty),+) => {
+        $(impl_int_vector!(@impl $type, <<$type as Vector>::Scalar as SignedInt>::Unsigned);)*
+    };
+    (unsigned: $($type:ty),+) => {
+        $(impl_int_vector!(@impl $type, <$type as Vector>::Scalar);)*
+    };
+    (@impl $type:ty, $unsigned_scalar:ty) => {
+        impl IntVec for $type {
+            type UnsignedScalar = $unsigned_scalar;
+
+            impl_fn!($type {
+                fn checked_add(self, rhs: Self) -> Option<Self>;
+                fn checked_sub(self, rhs: Self) -> Option<Self>;
+                fn checked_mul(self, rhs: Self) -> Option<Self>;
+                fn checked_div(self, rhs: Self) -> Option<Self>;
+
+                fn wrapping_add(self, rhs: Self) -> Self;
+                fn wrapping_sub(self, rhs: Self) -> Self;
+                fn wrapping_mul(self, rhs: Self) -> Self;
+                fn wrapping_div(self, rhs: Self) -> Self;
+
+                fn saturating_add(self, rhs: Self) -> Self;
+                fn saturating_sub(self, rhs: Self) -> Self;
+                fn saturating_mul(self, rhs: Self) -> Self;
+                fn saturating_div(self, rhs: Self) -> Self;
+
+                fn manhattan_distance(self, rhs: Self) -> Self::UnsignedScalar;
+                fn checked_manhattan_distance(
+                    self,
+                    rhs: Self
+                ) -> Option<Self::UnsignedScalar>;
+
+                fn chebyshev_distance(self, rhs: Self) -> Self::UnsignedScalar;
+            });
+        }
+
+        impl IntVecRefOps for $type {}
+    }
+}
+
+impl_int_vector!(signed: Vec2I8, Vec2I16, Vec2I32, Vec2I64);
+impl_int_vector!(unsigned: Vec2U8, Vec2U16, Vec2U32, Vec2U64);

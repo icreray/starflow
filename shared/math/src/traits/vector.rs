@@ -1,17 +1,20 @@
 mod float;
 mod implementation;
+mod integer;
 mod mask;
 mod signed;
 
-pub use self::{float::*, mask::*, signed::*};
+pub use self::{float::*, integer::*, mask::*, signed::*};
 
 use std::{
-    fmt,
     iter::{Product, Sum},
     ops::{self, Index, IndexMut}
 };
 
-use crate::traits::Num;
+use crate::traits::{
+    Num,
+    ops::{ClosedAdd, ClosedDiv, ClosedMul, ClosedRem, ClosedSub}
+};
 
 
 /// Generic numeric vector of any length
@@ -19,56 +22,16 @@ pub trait Vector: sealed::Sealed
 where
     Self: Clone + Copy + Default + PartialEq,
     Self: Index<usize, Output = Self::Scalar> + IndexMut<usize>,
-    for<'a> Self: ops::Add<Output = Self>
-        + ops::Add<&'a Self, Output = Self>
-        + ops::AddAssign
-        + ops::AddAssign<&'a Self>
-        + ops::Add<Self::Scalar, Output = Self>
-        + ops::Add<&'a Self::Scalar, Output = Self>
-        + ops::AddAssign<&'a Self::Scalar>
-        + ops::AddAssign<Self::Scalar>,
-    for<'a> Self: ops::Sub<Output = Self>
-        + ops::Sub<&'a Self, Output = Self>
-        + ops::SubAssign
-        + ops::SubAssign<&'a Self>
-        + ops::Sub<Self::Scalar, Output = Self>
-        + ops::Sub<&'a Self::Scalar, Output = Self>
-        + ops::SubAssign<&'a Self::Scalar>
-        + ops::SubAssign<Self::Scalar>,
-    for<'a> Self: ops::Mul<Output = Self>
-        + ops::Mul<&'a Self, Output = Self>
-        + ops::MulAssign
-        + ops::MulAssign<&'a Self>
-        + ops::Mul<Self::Scalar, Output = Self>
-        + ops::Mul<&'a Self::Scalar, Output = Self>
-        + ops::MulAssign<&'a Self::Scalar>
-        + ops::MulAssign<Self::Scalar>,
-    for<'a> Self: ops::Div<Output = Self>
-        + ops::Div<&'a Self, Output = Self>
-        + ops::DivAssign
-        + ops::DivAssign<&'a Self>
-        + ops::Div<Self::Scalar, Output = Self>
-        + ops::Div<&'a Self::Scalar, Output = Self>
-        + ops::DivAssign<&'a Self::Scalar>
-        + ops::DivAssign<Self::Scalar>,
-    for<'a> Self: ops::Rem<Output = Self>
-        + ops::Rem<&'a Self, Output = Self>
-        + ops::RemAssign
-        + ops::RemAssign<&'a Self>
-        + ops::Rem<Self::Scalar, Output = Self>
-        + ops::Rem<&'a Self::Scalar, Output = Self>
-        + ops::RemAssign<&'a Self::Scalar>
-        + ops::RemAssign<Self::Scalar>,
-    for<'a> Self::Scalar: ops::Add<Self, Output = Self>
-        + ops::Add<&'a Self, Output = Self>
+    Self: ClosedAdd + ClosedAdd<Self::Scalar>,
+    Self: ClosedSub + ClosedSub<Self::Scalar>,
+    Self: ClosedMul + ClosedMul<Self::Scalar>,
+    Self: ClosedDiv + ClosedDiv<Self::Scalar>,
+    Self: ClosedRem + ClosedRem<Self::Scalar>,
+    Self::Scalar: ops::Add<Self, Output = Self>
         + ops::Sub<Self, Output = Self>
-        + ops::Sub<&'a Self, Output = Self>
         + ops::Mul<Self, Output = Self>
-        + ops::Mul<&'a Self, Output = Self>
-        + ops::Div<Self, Output = Self>
-        + ops::Div<&'a Self, Output = Self>,
+        + ops::Div<Self, Output = Self>,
     Self: AsRef<Self::Array> + AsMut<Self::Array>,
-    Self: fmt::Debug + fmt::Display,
     for<'a> Self: Sum<Self> + Sum<&'a Self> + Product<Self> + Product<&'a Self>
 {
     type Scalar: Num;
@@ -123,6 +86,21 @@ where
     fn cmplt(self, rhs: Self) -> Self::Mask;
 
     fn length_squared(self) -> Self::Scalar;
+}
+
+
+pub trait VectorRefOps: Vector
+where
+    for<'a> Self: ClosedAdd<&'a Self> + ClosedAdd<&'a Self::Scalar>,
+    for<'a> Self: ClosedSub<&'a Self> + ClosedSub<&'a Self::Scalar>,
+    for<'a> Self: ClosedMul<&'a Self> + ClosedMul<&'a Self::Scalar>,
+    for<'a> Self: ClosedDiv<&'a Self> + ClosedDiv<&'a Self::Scalar>,
+    for<'a> Self: ClosedRem<&'a Self> + ClosedRem<&'a Self::Scalar>,
+    for<'a> Self::Scalar: ops::Add<&'a Self, Output = Self>
+        + ops::Sub<&'a Self, Output = Self>
+        + ops::Mul<&'a Self, Output = Self>
+        + ops::Div<&'a Self, Output = Self>
+{
 }
 
 

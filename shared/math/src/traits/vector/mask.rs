@@ -1,4 +1,6 @@
-use std::{fmt, hash::Hash, ops};
+use std::{hash::Hash, ops};
+
+use crate::traits::ops::{ClosedBitAnd, ClosedBitOr, ClosedBitXor};
 
 use super::sealed;
 
@@ -6,19 +8,7 @@ use super::sealed;
 pub trait MaskVec: sealed::Sealed
 where
     Self: Clone + Copy + Default + PartialEq + Eq + Hash,
-    for<'a> Self: ops::BitAnd<Output = Self>
-        + ops::BitAnd<&'a Self, Output = Self>
-        + ops::BitAndAssign
-        + ops::BitAndAssign<&'a Self>
-        + ops::BitOr<Output = Self>
-        + ops::BitOr<&'a Self, Output = Self>
-        + ops::BitOrAssign
-        + ops::BitOrAssign<&'a Self>
-        + ops::BitXor<Output = Self>
-        + ops::BitXor<&'a Self, Output = Self>
-        + ops::BitXorAssign
-        + ops::BitXorAssign<&'a Self>,
-    Self: fmt::Debug + fmt::Display
+    Self: ops::Not<Output = Self> + ClosedBitAnd + ClosedBitOr + ClosedBitXor
 {
     type Array: Copy + AsRef<[bool]> + AsMut<[bool]>;
 
@@ -34,4 +24,10 @@ where
     fn all(self) -> bool;
     fn test(self, index: usize) -> bool;
     fn set(&mut self, index: usize, value: bool);
+}
+
+
+pub trait MaskVecRefOps: MaskVec
+where for<'a> Self: ClosedBitAnd<&'a Self> + ClosedBitOr<&'a Self> + ClosedBitXor<&'a Self>
+{
 }
