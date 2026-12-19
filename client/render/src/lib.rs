@@ -36,11 +36,11 @@ impl Default for RendererSettings {
 #[derive(Error, Debug)]
 pub enum RendererCreateError {
     #[error("Failed to request adapter")]
-    RequestAdapter,
+    RequestAdapter(#[from] wgpu::RequestAdapterError),
     #[error("Failed to create surface")]
     CreateSurface(#[from] wgpu::CreateSurfaceError),
     #[error("Failed to request device")]
-    RequestDevice,
+    RequestDevice(#[from] wgpu::RequestDeviceError),
     #[error("Surface is not supported by adapter")]
     SurfaceNotSupported
 }

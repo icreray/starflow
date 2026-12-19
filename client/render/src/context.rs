@@ -43,8 +43,7 @@ impl GpuContext {
                 compatible_surface: Some(&surface),
                 apply_limit_buckets: false
             })
-            .await
-            .map_err(|_| RendererCreateError::RequestAdapter)?;
+            .await?;
 
         let (device, queue) = adapter
             .request_device(&DeviceDescriptor {
@@ -56,8 +55,7 @@ impl GpuContext {
                 memory_hints: settings.memory_hints,
                 trace: Trace::Off
             })
-            .await
-            .map_err(|_| RendererCreateError::RequestDevice)?;
+            .await?;
 
         let context = GpuContext {
             instance,
