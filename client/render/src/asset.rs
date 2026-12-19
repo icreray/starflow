@@ -69,7 +69,7 @@ impl RenderAssets {
     where Self: HasRegistry<T> {
         let handle = self
             .get_handle(key)
-            .ok_or(Error::missing_dependency::<T>(key.into()))?;
+            .ok_or_else(|| Error::missing_dependency::<T>(key.into()))?;
         Ok(&self[handle])
     }
 }

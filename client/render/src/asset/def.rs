@@ -64,7 +64,7 @@ impl Definition for ShaderDef {
     ) -> ResultOf<Self> {
         Ok(device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some(key),
-            source: wgpu::ShaderSource::Wgsl(self.source.clone().into())
+            source: wgpu::ShaderSource::Wgsl(self.source.as_str().into())
         }))
     }
 }
@@ -168,7 +168,7 @@ impl Definition for RenderPipelineDef {
         let layout = self
             .layout
             .as_ref()
-            .map(|key| assets.get_or_missing_dep::<PipelineLayouts>(&key))
+            .map(|key| assets.get_or_missing_dep::<PipelineLayouts>(key))
             .transpose()?;
 
 
@@ -235,7 +235,7 @@ impl Definition for ComputePipelineDef {
         let layout = self
             .layout
             .as_ref()
-            .map(|key| assets.get_or_missing_dep::<PipelineLayouts>(&key))
+            .map(|key| assets.get_or_missing_dep::<PipelineLayouts>(key))
             .transpose()?;
 
         Ok(device.create_compute_pipeline(&ComputePipelineDescriptor {

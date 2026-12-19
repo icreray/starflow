@@ -30,14 +30,14 @@ use starflow_window::Window;
 use crate::ClientAppError;
 
 
-pub fn intialize_renderer(window: &Window) -> Result<Renderer, ClientAppError> {
+pub fn initialize_renderer(window: &Window) -> Result<Renderer, ClientAppError> {
     let mut renderer =
         future::block_on(Renderer::try_new(default(), window.deref().clone()))?;
     load_render_assets(renderer.asset_loader())?;
     Ok(renderer)
 }
 
-fn load_render_assets(mut loader: rasset::Loader<'_>) -> Result<(), ClientAppError> {
+fn load_render_assets(mut loader: rasset::Loader<'_>) -> Result<(), AssetLoadError> {
     let asset_root = std::env::current_dir()
         .map_err(|_| AssetLoadError::Root)?
         .join("assets");
@@ -78,17 +78,14 @@ fn load_shader_dir(
         "Loading asset category"
     );
 
-    for path in files {
-        let key = path_to_key(directory, &path)?;
-
-        let source =
-            fs::read_to_string(&path).map_err(|source| AssetLoadError::Read {
-                path: path.clone(),
-                source
-            })?;
-
+    for entry in files {
+        let path = entry.path();
+        let source = fs::read_to_string(path).map_err(|e| AssetLoadError::Read {
+            path: path.to_path_buf(),
+            source: e
+        })?;
         let definition = ShaderDef { source };
-
+        let key = path_to_key(directory, path)?;
         loader.load(key, &definition)?;
         tracing::debug!(path = %path.display(), "Loaded asset");
     }
@@ -113,20 +110,24 @@ where
         "Loading asset category"
     );
 
-    for path in files {
-        let file = File::open(&path).map_err(|e| AssetLoadError::Read {
-            path: path.clone(),
+    for entry in files {
+        let path = entry.path();
+        let file = File::open(path).map_err(|e| AssetLoadError::Read {
+            path: path.to_path_buf(),
             source: e
         })?;
         let definition: D = ron::de::from_reader(BufReader::new(file)).map_err(|e| {
             AssetLoadError::Parse {
-                path: path.clone(),
+                path: path.to_path_buf(),
                 source: e
             }
         })?;
-        let key = path_to_key(directory, &path)?;
+        let key = path_to_key(directory, path)?;
         loader.load(key, &definition)?;
-        tracing::debug!(path = %path.display(), "Loaded asset");
+        tracing::debug!(
+            path = %path.display(),
+            "Loaded asset"
+        );
     }
 
     Ok(())
@@ -135,7 +136,7 @@ where
 fn collect_files(
     directory: &Path,
     extension: &str
-) -> Result<Vec<PathBuf>, AssetLoadError> {
+) -> Result<Vec<walkdir::DirEntry>, AssetLoadError> {
     let mut contents = Vec::new();
 
     if !directory.exists() {
@@ -152,23 +153,42 @@ fn collect_files(
         if entry.file_type().is_file()
             && path.extension().and_then(OsStr::to_str) == Some(extension)
         {
-            contents.push(path.into());
+            contents.push(entry);
         }
     }
 
     Ok(contents)
 }
 
-
 fn path_to_key(root: &Path, path: &Path) -> Result<rasset::Key, AssetLoadError> {
-    let key = path
-        .strip_prefix(root)
-        .map_err(|_| AssetLoadError::InvalidPath(path.into()))?
-        .with_extension("")
-        .to_str()
-        .ok_or_else(|| AssetLoadError::InvalidPath(path.into()))?
-        .replace('\\', "/");
-    Ok(key.into())
+    let invalid = || AssetLoadError::InvalidPath(path.into());
+    let relative = path.strip_prefix(root).map_err(|_| invalid())?;
+    let relative_str = relative.to_str().ok_or_else(invalid)?;
+    let file_name = relative
+        .file_name()
+        .and_then(OsStr::to_str)
+        .ok_or_else(invalid)?;
+    let stem = relative
+        .file_stem()
+        .and_then(OsStr::to_str)
+        .ok_or_else(invalid)?;
+
+    let mut key =
+        String::with_capacity(relative_str.len() - file_name.len() + stem.len());
+
+    for component in relative.parent().into_iter().flat_map(|p| p.components()) {
+        if !key.is_empty() {
+            key.push('/');
+        }
+        key.push_str(component.as_os_str().to_str().ok_or_else(invalid)?);
+    }
+
+    if !key.is_empty() {
+        key.push('/');
+    }
+    key.push_str(stem);
+
+    Ok(key.into_boxed_str())
 }
 
 

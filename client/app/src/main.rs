@@ -6,7 +6,7 @@ use starflow_core::{App, AppExit, AppInit, AppRunner};
 use starflow_render::{Renderer, RendererCreateError, SurfaceError};
 use starflow_window::{Window, WindowedRunner};
 
-use crate::render::{AssetLoadError, intialize_renderer};
+use crate::render::{AssetLoadError, initialize_renderer};
 
 
 struct ClientApp {
@@ -18,7 +18,7 @@ struct ClientApp {
 impl AppInit<Window> for ClientApp {
     fn try_new(window: Window) -> Result<Self, ClientAppError> {
         window.set_title("Starflow");
-        let renderer = intialize_renderer(&window)?;
+        let renderer = initialize_renderer(&window)?;
         Ok(Self { window, renderer })
     }
 }
