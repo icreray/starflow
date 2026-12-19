@@ -34,7 +34,7 @@ impl_signed_unsigned!(
 pub mod ops {
     use std::ops;
 
-    macro_rules! define_closed_biop {
+    macro_rules! define_closed_bin_op {
         ($closed_name:ident, [$($op:tt)+], [$($op_assign:tt)+]) => {
             pub trait $closed_name<Rhs = Self>:
                 $($op)+<Rhs, Output = Self> + $($op_assign)+<Rhs>
@@ -45,12 +45,13 @@ pub mod ops {
             {}
         };
     }
-    define_closed_biop!(ClosedAdd, [ops::Add], [ops::AddAssign]);
-    define_closed_biop!(ClosedSub, [ops::Sub], [ops::SubAssign]);
-    define_closed_biop!(ClosedMul, [ops::Mul], [ops::MulAssign]);
-    define_closed_biop!(ClosedDiv, [ops::Div], [ops::DivAssign]);
-    define_closed_biop!(ClosedRem, [ops::Rem], [ops::RemAssign]);
-    define_closed_biop!(ClosedBitAnd, [ops::BitAnd], [ops::BitAndAssign]);
-    define_closed_biop!(ClosedBitOr, [ops::BitOr], [ops::BitOrAssign]);
-    define_closed_biop!(ClosedBitXor, [ops::BitXor], [ops::BitXorAssign]);
+
+    define_closed_bin_op!(ClosedAdd, [ops::Add], [ops::AddAssign]);
+    define_closed_bin_op!(ClosedSub, [ops::Sub], [ops::SubAssign]);
+    define_closed_bin_op!(ClosedMul, [ops::Mul], [ops::MulAssign]);
+    define_closed_bin_op!(ClosedDiv, [ops::Div], [ops::DivAssign]);
+    define_closed_bin_op!(ClosedRem, [ops::Rem], [ops::RemAssign]);
+    define_closed_bin_op!(ClosedBitAnd, [ops::BitAnd], [ops::BitAndAssign]);
+    define_closed_bin_op!(ClosedBitOr, [ops::BitOr], [ops::BitOrAssign]);
+    define_closed_bin_op!(ClosedBitXor, [ops::BitXor], [ops::BitXorAssign]);
 }
