@@ -10,7 +10,7 @@ use crate::traits::{
 pub trait IntVec: Vector<Scalar: PrimInt>
 where
     Self: Eq,
-    for<'a> Self: ops::Not<Output = Self>
+    Self: ops::Not<Output = Self>
         + ClosedBitAnd
         + ClosedBitAnd<Self::Scalar>
         + ClosedBitOr
@@ -38,15 +38,4 @@ where
     fn manhattan_distance(self, rhs: Self) -> Self::UnsignedScalar;
     fn checked_manhattan_distance(self, rhs: Self) -> Option<Self::UnsignedScalar>;
     fn chebyshev_distance(self, rhs: Self) -> Self::UnsignedScalar;
-}
-
-
-pub trait IntVecRefOps: IntVec
-where for<'a> Self: ClosedBitAnd<&'a Self>
-        + ClosedBitAnd<&'a Self::Scalar>
-        + ClosedBitOr<&'a Self>
-        + ClosedBitOr<&'a Self::Scalar>
-        + ClosedBitXor<&'a Self>
-        + ClosedBitXor<&'a Self::Scalar>
-{
 }

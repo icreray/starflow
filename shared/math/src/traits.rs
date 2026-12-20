@@ -50,8 +50,12 @@ pub mod ops {
     define_closed_bin_op!(ClosedSub, [ops::Sub], [ops::SubAssign]);
     define_closed_bin_op!(ClosedMul, [ops::Mul], [ops::MulAssign]);
     define_closed_bin_op!(ClosedDiv, [ops::Div], [ops::DivAssign]);
+
     define_closed_bin_op!(ClosedRem, [ops::Rem], [ops::RemAssign]);
     define_closed_bin_op!(ClosedBitAnd, [ops::BitAnd], [ops::BitAndAssign]);
     define_closed_bin_op!(ClosedBitOr, [ops::BitOr], [ops::BitOrAssign]);
     define_closed_bin_op!(ClosedBitXor, [ops::BitXor], [ops::BitXorAssign]);
+
+    pub trait ClosedNeg: ops::Neg<Output = Self> {}
+    impl<T> ClosedNeg for T where T: ops::Neg<Output = Self> {}
 }

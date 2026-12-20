@@ -1,7 +1,4 @@
-use super::{
-    FloatVec, IntVec, IntVecRefOps, MaskVec, MaskVecRefOps, SignedVec, Vector,
-    VectorRefOps, sealed
-};
+use super::{FloatVec, IntVec, MaskVec, SignedVec, Vector, sealed};
 use crate::{
     traits::SignedInt,
     vector::{bool::*, *}
@@ -93,8 +90,6 @@ macro_rules! impl_vector {
                     fn length_squared(self) -> Self::Scalar;
                 });
             }
-
-            impl VectorRefOps for $type {}
         )*
     };
 }
@@ -154,8 +149,6 @@ macro_rules! impl_mask_vector {
                     fn set(&mut self, index: usize, value: bool);
                 });
             }
-
-            impl MaskVecRefOps for $type {}
         )*)*
     };
 }
@@ -292,8 +285,6 @@ macro_rules! impl_int_vector {
                 fn chebyshev_distance(self, rhs: Self) -> Self::UnsignedScalar;
             });
         }
-
-        impl IntVecRefOps for $type {}
     }
 }
 

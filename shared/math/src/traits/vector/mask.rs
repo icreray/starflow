@@ -25,9 +25,3 @@ where
     fn test(self, index: usize) -> bool;
     fn set(&mut self, index: usize, value: bool);
 }
-
-
-pub trait MaskVecRefOps: MaskVec
-where for<'a> Self: ClosedBitAnd<&'a Self> + ClosedBitOr<&'a Self> + ClosedBitXor<&'a Self>
-{
-}

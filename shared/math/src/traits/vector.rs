@@ -89,21 +89,6 @@ where
 }
 
 
-pub trait VectorRefOps: Vector
-where
-    for<'a> Self: ClosedAdd<&'a Self> + ClosedAdd<&'a Self::Scalar>,
-    for<'a> Self: ClosedSub<&'a Self> + ClosedSub<&'a Self::Scalar>,
-    for<'a> Self: ClosedMul<&'a Self> + ClosedMul<&'a Self::Scalar>,
-    for<'a> Self: ClosedDiv<&'a Self> + ClosedDiv<&'a Self::Scalar>,
-    for<'a> Self: ClosedRem<&'a Self> + ClosedRem<&'a Self::Scalar>,
-    for<'a> Self::Scalar: ops::Add<&'a Self, Output = Self>
-        + ops::Sub<&'a Self, Output = Self>
-        + ops::Mul<&'a Self, Output = Self>
-        + ops::Div<&'a Self, Output = Self>
-{
-}
-
-
 mod sealed {
     pub trait Sealed {}
 }

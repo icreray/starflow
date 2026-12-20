@@ -1,13 +1,9 @@
-use std::ops;
-
 use super::Vector;
-use crate::traits::Signed;
+use crate::traits::{Signed, ops::ClosedNeg};
 
 
 pub trait SignedVec: Vector<Scalar: Signed>
-where
-    Self: ops::Neg<Output = Self>,
-    for<'a> &'a Self: ops::Neg<Output = Self>
+where Self: ClosedNeg
 {
     const NEG_ONE: Self;
 
