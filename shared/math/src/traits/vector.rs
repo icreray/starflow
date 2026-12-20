@@ -11,9 +11,12 @@ use std::{
     ops::{self, Index, IndexMut}
 };
 
-use crate::traits::{
-    Num,
-    ops::{ClosedAdd, ClosedDiv, ClosedMul, ClosedRem, ClosedSub}
+use crate::{
+    traits::{
+        Num,
+        ops::{ClosedAdd, ClosedDiv, ClosedMul, ClosedRem, ClosedSub}
+    },
+    vector::bool::*
 };
 
 
@@ -86,6 +89,81 @@ where
     fn cmplt(self, rhs: Self) -> Self::Mask;
 
     fn length_squared(self) -> Self::Scalar;
+}
+
+
+pub trait Vector2:
+    Vector<Mask = Vec2B, Axes = [Self; 2], Array = [<Self as Vector>::Scalar; 2]>
+where Self: From<(Self::Scalar, Self::Scalar)> + Into<(Self::Scalar, Self::Scalar)>
+{
+    type Extended: Vector3;
+
+    const X: Self;
+    const Y: Self;
+
+    fn x(self) -> Self::Scalar;
+    fn y(self) -> Self::Scalar;
+
+    fn new(x: Self::Scalar, y: Self::Scalar) -> Self;
+    fn extend(self, z: Self::Scalar) -> Self::Extended;
+
+    fn with_x(self, x: Self::Scalar) -> Self;
+    fn with_y(self, y: Self::Scalar) -> Self;
+}
+
+
+pub trait Vector3:
+    Vector<Axes = [Self; 3], Array = [<Self as Vector>::Scalar; 3]>
+where Self: From<(Self::Scalar, Self::Scalar, Self::Scalar)>
+        + Into<(Self::Scalar, Self::Scalar, Self::Scalar)>
+{
+    type Extended: Vector4;
+    type Truncated: Vector2;
+
+    const X: Self;
+    const Y: Self;
+    const Z: Self;
+
+    fn x(self) -> Self::Scalar;
+    fn y(self) -> Self::Scalar;
+    fn z(self) -> Self::Scalar;
+
+    fn new(x: Self::Scalar, y: Self::Scalar, z: Self::Scalar) -> Self;
+    fn extend(self, w: Self::Scalar) -> Self::Extended;
+    fn truncate(self) -> Self::Truncated;
+
+    fn with_x(self, x: Self::Scalar) -> Self;
+    fn with_y(self, y: Self::Scalar) -> Self;
+    fn with_z(self, z: Self::Scalar) -> Self;
+
+    fn cross(self, rhs: Self) -> Self;
+}
+
+
+pub trait Vector4:
+    Vector<Axes = [Self; 4], Array = [<Self as Vector>::Scalar; 4]>
+where Self: From<(Self::Scalar, Self::Scalar, Self::Scalar, Self::Scalar)>
+        + Into<(Self::Scalar, Self::Scalar, Self::Scalar, Self::Scalar)>
+{
+    type Truncated: Vector3;
+
+    const X: Self;
+    const Y: Self;
+    const Z: Self;
+    const W: Self;
+
+    fn x(self) -> Self::Scalar;
+    fn y(self) -> Self::Scalar;
+    fn z(self) -> Self::Scalar;
+    fn w(self) -> Self::Scalar;
+
+    fn new(x: Self::Scalar, y: Self::Scalar, z: Self::Scalar, w: Self::Scalar) -> Self;
+    fn truncate(self) -> Self::Truncated;
+
+    fn with_x(self, x: Self::Scalar) -> Self;
+    fn with_y(self, y: Self::Scalar) -> Self;
+    fn with_z(self, z: Self::Scalar) -> Self;
+    fn with_w(self, z: Self::Scalar) -> Self;
 }
 
 

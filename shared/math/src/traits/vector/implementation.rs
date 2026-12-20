@@ -1,4 +1,4 @@
-use super::{FloatVec, IntVec, MaskVec, SignedVec, Vector, sealed};
+use super::{Vector, sealed};
 use crate::{
     traits::SignedInt,
     vector::{bool::*, *}
@@ -45,7 +45,7 @@ macro_rules! impl_vector {
         $(
             impl sealed::Sealed for $type {}
 
-            impl Vector for $type {
+            impl super::Vector for $type {
                 type Scalar = $scalar;
                 type Mask = $mask;
 
@@ -126,12 +126,96 @@ impl_vector!(u64 => {
 });
 
 
+macro_rules! impl_vector_x {
+    (@impl_xy $type:ty) => {
+        const X: Self = <$type>::X;
+        const Y: Self = <$type>::Y;
+        #[inline] fn x(self) -> Self::Scalar { self.x }
+        #[inline] fn y(self) -> Self::Scalar { self.y }
+        impl_fn!($type {
+            fn with_x(self, x: Self::Scalar) -> Self;
+            fn with_y(self, y: Self::Scalar) -> Self;
+        });
+    };
+    (@impl_xyz $type:ty) => {
+        impl_vector_x!(@impl_xy $type);
+        const Z: Self = <$type>::Z;
+        #[inline] fn z(self) -> Self::Scalar { self.z }
+        impl_fn!($type {
+            fn with_z(self, z: Self::Scalar) -> Self;
+        });
+    };
+    (@impl_xyzw $type:ty) => {
+        impl_vector_x!(@impl_xyz $type);
+        const W: Self = <$type>::W;
+        #[inline] fn w(self) -> Self::Scalar { self.w }
+        impl_fn!($type {
+            fn with_w(self, w: Self::Scalar) -> Self;
+        });
+    };
+    (@d2 $d2:ty => $d3:ty) => {
+        impl super::Vector2 for $d2 {
+            type Extended = $d3;
+            impl_vector_x!(@impl_xy $d2);
+            impl_fn!($d2 {
+                fn new(x: Self::Scalar, y: Self::Scalar) -> Self;
+                fn extend(self, z: Self::Scalar) -> Self::Extended;
+            });
+        }
+    };
+    (@d3 $d2:ty => $d3:ty => $d4:ty) => {
+        impl super::Vector3 for $d3 {
+            type Extended = $d4;
+            type Truncated = $d2;
+            impl_vector_x!(@impl_xyz $d3);
+            impl_fn!($d3 {
+                fn new(x: Self::Scalar, y: Self::Scalar, z: Self::Scalar) -> Self;
+                fn extend(self, w: Self::Scalar) -> Self::Extended;
+                fn truncate(self) -> Self::Truncated;
+                fn cross(self, rhs: Self) -> Self;
+            });
+        }
+    };
+    (@d4 $d3:ty => $d4:ty) => {
+        impl super::Vector4 for $d4 {
+            type Truncated = $d3;
+            impl_vector_x!(@impl_xyzw $d4);
+            impl_fn!($d4 {
+                fn new(x: Self::Scalar, y: Self::Scalar, z: Self::Scalar, w: Self::Scalar) -> Self;
+                fn truncate(self) -> Self::Truncated;
+            });
+        }
+    };
+    ($(($d2:ty => $d3:ty => $d4:ty)),+) => {
+        $(
+            impl_vector_x!(@d2 $d2 => $d3);
+            impl_vector_x!(@d3 $d2 => $d3 => $d4);
+            impl_vector_x!(@d4 $d3 => $d4);
+        )*
+    };
+}
+
+impl_vector_x!(
+    (Vec2 => Vec3 => Vec4),
+    (Vec2D => Vec3D => Vec4D),
+    (Vec2I8 => Vec3I8 => Vec4I8),
+    (Vec2I16 => Vec3I16 => Vec4I16),
+    (Vec2I32 => Vec3I32 => Vec4I32),
+    (Vec2I64 => Vec3I64 => Vec4I64),
+    (Vec2U8 => Vec3U8 => Vec4U8),
+    (Vec2U16 => Vec3U16 => Vec4U16),
+    (Vec2U32 => Vec3U32 => Vec4U32),
+    (Vec2U64 => Vec3U64 => Vec4U64)
+);
+impl_vector_x!(@d3 Vec2 => Vec3A => Vec4);
+
+
 macro_rules! impl_mask_vector {
     ($(($dim:literal, $($type:ty),+)),+) => {
         $($(
             impl sealed::Sealed for $type {}
 
-            impl MaskVec for $type {
+            impl super::MaskVec for $type {
                 type Array = [bool; $dim];
 
                 const DIM: usize = $dim;
@@ -159,7 +243,7 @@ impl_mask_vector!((2, Vec2B), (3, Vec3B, Vec3BA), (4, Vec4B, Vec4BA));
 macro_rules! impl_signed_vector {
     ($($type:ty),+) => {
         $(
-            impl SignedVec for $type
+            impl super::SignedVec for $type
             {
                 const NEG_ONE: Self = <$type>::NEG_ONE;
 
@@ -186,7 +270,7 @@ impl_signed_vector!(
 macro_rules! impl_float_vector {
     ($($type:ty),+) => {
         $(
-            impl FloatVec for $type {
+            impl super::FloatVec for $type {
                 const NAN: Self = <$type>::NAN;
                 const INFINITY: Self = <$type>::INFINITY;
                 const NEG_INFINITY: Self = <$type>::NEG_INFINITY;
@@ -257,7 +341,7 @@ macro_rules! impl_int_vector {
         $(impl_int_vector!(@impl $type, <$type as Vector>::Scalar);)*
     };
     (@impl $type:ty, $unsigned_scalar:ty) => {
-        impl IntVec for $type {
+        impl super::IntVec for $type {
             type UnsignedScalar = $unsigned_scalar;
 
             impl_fn!($type {
