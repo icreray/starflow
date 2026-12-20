@@ -15,7 +15,7 @@ serde = ["dep:serde", "wgpu/serde"]
 
 [dependencies]
 wgpu = { workspace = true }
-winit = { workspace = true, optional = true}
+winit = { workspace = true, optional = true, features = ["rwh_06"] }
 
 derive_more = { workspace = true }
 thiserror = { workspace = true }

@@ -22,7 +22,7 @@ unused_must_use = "deny"
 
 [workspace.dependencies]
 # External
-winit = "0.30.13"
+winit =  { version = "0.30.13", default-features = false }
 wgpu = "31.0.1"
 tracing = "0.1.45"
 
