@@ -37,10 +37,11 @@ impl Renderer {
     }
 
     pub fn asset_loader(&mut self) -> asset::Loader<'_> {
-        asset::Loader {
+        asset::Loader::new(asset::CreationContext {
             device: &self.ctx.device,
-            assets: &mut self.assets
-        }
+            assets: &mut self.assets,
+            surface_format: self.surface.format()
+        })
     }
 
     pub fn render(&self) -> Result<(), SurfaceError> {

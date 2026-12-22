@@ -18,10 +18,7 @@ use starflow_render::{
     Renderer,
     asset::{
         self as rasset, RenderAssets, Tag,
-        def::{
-            BindGroupLayoutDef, ComputePipelineDef, PipelineLayoutDef, RenderPipelineDef,
-            ShaderDef
-        }
+        def::{BindGroupLayout, ComputePipeline, PipelineLayout, RenderPipeline, Shader}
     }
 };
 use starflow_utils::{collections::HasRegistry, default};
@@ -46,15 +43,12 @@ fn load_render_assets(mut loader: rasset::Loader<'_>) -> Result<(), AssetLoadErr
     tracing::info!(root = %asset_root.display(), "Loading render assets");
 
     load_shader_dir(&mut loader, asset_root.join("shaders"))?;
-    load_ron_dir::<BindGroupLayoutDef>(
-        &mut loader,
-        asset_root.join("bind_group_layouts")
-    )?;
+    load_ron_dir::<BindGroupLayout>(&mut loader, asset_root.join("bind_group_layouts"))?;
 
     let pipelines_root = asset_root.join("pipelines");
-    load_ron_dir::<PipelineLayoutDef>(&mut loader, pipelines_root.join("layouts"))?;
-    load_ron_dir::<RenderPipelineDef>(&mut loader, pipelines_root.join("render"))?;
-    load_ron_dir::<ComputePipelineDef>(&mut loader, pipelines_root.join("compute"))?;
+    load_ron_dir::<PipelineLayout>(&mut loader, pipelines_root.join("layouts"))?;
+    load_ron_dir::<RenderPipeline>(&mut loader, pipelines_root.join("render"))?;
+    load_ron_dir::<ComputePipeline>(&mut loader, pipelines_root.join("compute"))?;
 
     tracing::info!(
         elapsed = ?started.elapsed(),
@@ -84,7 +78,7 @@ fn load_shader_dir(
             path: path.to_path_buf(),
             source: e
         })?;
-        let definition = ShaderDef { source };
+        let definition = Shader::from_source(source);
         let key = path_to_key(directory, path)?;
         loader.load(key, &definition)?;
         tracing::debug!(path = %path.display(), "Loaded asset");

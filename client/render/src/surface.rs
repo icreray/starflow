@@ -1,7 +1,9 @@
 use std::num::NonZeroU32;
 
 use thiserror::Error;
-use wgpu::{CurrentSurfaceTexture, Device, SurfaceConfiguration, TextureView};
+use wgpu::{
+    CurrentSurfaceTexture, Device, SurfaceConfiguration, TextureFormat, TextureView
+};
 
 use starflow_utils::{Size2, default};
 
@@ -29,6 +31,8 @@ impl Surface {
             config
         })
     }
+
+    pub fn format(&self) -> TextureFormat { self.config.format }
 
     pub fn _resize(&mut self, device: &Device, size: Size2<NonZeroU32>) {
         self.config.width = size.width.get();

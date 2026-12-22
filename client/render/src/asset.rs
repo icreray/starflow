@@ -109,12 +109,20 @@ impl Error {
 pub type Result<T> = core::result::Result<T, Error>;
 
 
-pub struct Loader<'loader> {
-    pub(crate) device: &'loader Device,
-    pub(crate) assets: &'loader mut RenderAssets
+pub struct CreationContext<'a> {
+    pub(crate) device: &'a Device,
+    pub(crate) assets: &'a mut RenderAssets,
+    pub(crate) surface_format: wgpu::TextureFormat
 }
 
-impl<'l> Loader<'l> {
+
+pub struct Loader<'a> {
+    context: CreationContext<'a>
+}
+
+impl<'a> Loader<'a> {
+    pub(crate) fn new(context: CreationContext<'a>) -> Self { Self { context } }
+
     pub fn load<D: def::Definition>(
         &mut self,
         key: impl Into<Key>,
@@ -124,7 +132,7 @@ impl<'l> Loader<'l> {
         RenderAssets: HasRegistry<D::Tag>
     {
         let key = key.into();
-        let asset = definition.build(&key, self.device, self.assets)?;
-        Ok(self.assets.get_registry_mut().set(key, asset))
+        let asset = definition.build(&key, &mut self.context)?;
+        Ok(self.context.assets.get_registry_mut().set(key, asset))
     }
 }
