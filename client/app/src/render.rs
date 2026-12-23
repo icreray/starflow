@@ -34,7 +34,9 @@ pub fn initialize_renderer(window: &Window) -> Result<Renderer, ClientAppError> 
     Ok(renderer)
 }
 
-fn load_render_assets(mut loader: rasset::Loader<'_>) -> Result<(), AssetLoadError> {
+fn load_render_assets(
+    mut loader: rasset::Loader<'_, Shader>
+) -> Result<(), AssetLoadError> {
     let asset_root = std::env::current_dir()
         .map_err(|_| AssetLoadError::Root)?
         .join("assets");
@@ -43,11 +45,15 @@ fn load_render_assets(mut loader: rasset::Loader<'_>) -> Result<(), AssetLoadErr
     tracing::info!(root = %asset_root.display(), "Loading render assets");
 
     load_shader_dir(&mut loader, asset_root.join("shaders"))?;
+    let mut loader = loader.next();
     load_ron_dir::<BindGroupLayout>(&mut loader, asset_root.join("bind_group_layouts"))?;
 
     let pipelines_root = asset_root.join("pipelines");
+    let mut loader = loader.next();
     load_ron_dir::<PipelineLayout>(&mut loader, pipelines_root.join("layouts"))?;
+    let mut loader = loader.next();
     load_ron_dir::<RenderPipeline>(&mut loader, pipelines_root.join("render"))?;
+    let mut loader = loader.next();
     load_ron_dir::<ComputePipeline>(&mut loader, pipelines_root.join("compute"))?;
 
     tracing::info!(
@@ -60,7 +66,7 @@ fn load_render_assets(mut loader: rasset::Loader<'_>) -> Result<(), AssetLoadErr
 
 
 fn load_shader_dir(
-    loader: &mut rasset::Loader<'_>,
+    loader: &mut rasset::Loader<'_, Shader>,
     directory: impl AsRef<Path>
 ) -> Result<(), AssetLoadError> {
     let directory = directory.as_ref();
@@ -88,7 +94,7 @@ fn load_shader_dir(
 }
 
 fn load_ron_dir<D: rasset::def::Definition>(
-    loader: &mut rasset::Loader<'_>,
+    loader: &mut rasset::Loader<'_, D>,
     directory: impl AsRef<Path>
 ) -> Result<(), AssetLoadError>
 where
