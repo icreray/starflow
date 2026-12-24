@@ -12,7 +12,7 @@ use wgpu::RenderPipelineDescriptor;
 use starflow_utils::{default, iter::OptionIterExt};
 
 use crate::asset::{
-    CreationContext, PipelineLayouts, RenderPipelines, Shaders,
+    self, CreationContext, PipelineLayouts, RenderPipelines, Shaders,
     def::{Definition, ResultOf}
 };
 
@@ -114,7 +114,7 @@ impl Definition for RenderPipeline {
         let fragment = self
             .fragment
             .as_ref()
-            .map(|fragment| {
+            .map(|fragment| -> asset::Result<wgpu::FragmentState<'_>> {
                 targets = fragment
                     .targets
                     .iter()

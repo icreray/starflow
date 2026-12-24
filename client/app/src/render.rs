@@ -10,15 +10,15 @@ use std::{
 };
 
 use futures_lite::future;
-use serde::de::DeserializeOwned;
+use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use thiserror::Error;
 use walkdir::WalkDir;
 
 use starflow_render::{
     Renderer,
     asset::{
-        self as rasset, RenderAssets, Tag,
-        def::{BindGroupLayout, ComputePipeline, PipelineLayout, RenderPipeline, Shader}
+        self as rasset, RenderAssets, Shaders, def,
+        stage::{self, LoaderStage}
     }
 };
 use starflow_utils::{collections::HasRegistry, default};
@@ -34,9 +34,7 @@ pub fn initialize_renderer(window: &Window) -> Result<Renderer, ClientAppError> 
     Ok(renderer)
 }
 
-fn load_render_assets(
-    mut loader: rasset::Loader<'_, Shader>
-) -> Result<(), AssetLoadError> {
+fn load_render_assets(mut loader: rasset::Loader<'_>) -> Result<(), AssetLoadError> {
     let asset_root = std::env::current_dir()
         .map_err(|_| AssetLoadError::Root)?
         .join("assets");
@@ -44,17 +42,28 @@ fn load_render_assets(
     let started = Instant::now();
     tracing::info!(root = %asset_root.display(), "Loading render assets");
 
-    load_shader_dir(&mut loader, asset_root.join("shaders"))?;
+    load_shaders(&mut loader, &asset_root.join("shaders"))?;
     let mut loader = loader.next();
-    load_ron_dir::<BindGroupLayout>(&mut loader, asset_root.join("bind_group_layouts"))?;
+    load_ron_assets::<def::BindGroupLayout, _>(
+        &mut loader,
+        &asset_root.join("bind_group_layouts")
+    )?;
 
     let pipelines_root = asset_root.join("pipelines");
     let mut loader = loader.next();
-    load_ron_dir::<PipelineLayout>(&mut loader, pipelines_root.join("layouts"))?;
+    load_ron_assets::<def::PipelineLayout, _>(
+        &mut loader,
+        &pipelines_root.join("layouts")
+    )?;
     let mut loader = loader.next();
-    load_ron_dir::<RenderPipeline>(&mut loader, pipelines_root.join("render"))?;
-    let mut loader = loader.next();
-    load_ron_dir::<ComputePipeline>(&mut loader, pipelines_root.join("compute"))?;
+    load_ron_assets::<def::RenderPipeline, _>(
+        &mut loader,
+        &pipelines_root.join("render")
+    )?;
+    load_ron_assets::<def::ComputePipeline, _>(
+        &mut loader,
+        &pipelines_root.join("compute")
+    )?;
 
     tracing::info!(
         elapsed = ?started.elapsed(),
@@ -65,73 +74,95 @@ fn load_render_assets(
 }
 
 
-fn load_shader_dir(
-    loader: &mut rasset::Loader<'_, Shader>,
-    directory: impl AsRef<Path>
+#[derive(Serialize, Deserialize)]
+pub struct Manifest {
+    pub targets: Vec<String>
+}
+
+fn load_shaders(
+    loader: &mut rasset::Loader<'_, stage::Shader>,
+    directory: &Path
 ) -> Result<(), AssetLoadError> {
-    let directory = directory.as_ref();
-    let files = collect_files(directory, "wgsl")?;
+    load_asset_dir::<stage::Shader, Shaders>(
+        loader,
+        directory,
+        "wesl",
+        |loader, path| {
+            let source = fs::read_to_string(path).map_err(|e| AssetLoadError::Read {
+                path: path.to_path_buf(),
+                source: e
+            })?;
+            let key = path_to_key(directory, path)?;
+            loader.add_shader_module(&key, &source);
+            Ok(())
+        }
+    )?;
+    let manifest_path = directory.join("manifest.ron");
+    if manifest_path.exists() {
+        let manifest: Manifest = load_ron_asset(&manifest_path)?;
+        for target in manifest.targets {
+            tracing::info!(target = %target, "Loading target");
+            loader.load_shader(target)?;
+        }
+    }
+    Ok(())
+}
 
-    tracing::info!(
-        kind = %rasset::Kind::Shader,
-        count = %files.len(),
-        "Loading asset category"
-    );
-
-    for entry in files {
-        let path = entry.path();
-        let source = fs::read_to_string(path).map_err(|e| AssetLoadError::Read {
-            path: path.to_path_buf(),
-            source: e
-        })?;
-        let definition = Shader::from_source(source);
+fn load_ron_assets<'a, D: def::Definition, S: LoaderStage<'a>>(
+    loader: &mut rasset::Loader<'a, S>,
+    directory: &Path
+) -> Result<(), AssetLoadError>
+where
+    RenderAssets: HasRegistry<D::Tag>,
+    S: stage::CanLoad<D::Tag>,
+    D: DeserializeOwned
+{
+    load_asset_dir(loader, directory, "ron", |loader, path| {
+        let definition: D = load_ron_asset(path)?;
         let key = path_to_key(directory, path)?;
         loader.load(key, &definition)?;
         tracing::debug!(path = %path.display(), "Loaded asset");
-    }
-
-    Ok(())
+        Ok(())
+    })
 }
 
-fn load_ron_dir<D: rasset::def::Definition>(
-    loader: &mut rasset::Loader<'_, D>,
-    directory: impl AsRef<Path>
+fn load_asset_dir<'a, S: LoaderStage<'a>, T: rasset::Tag>(
+    loader: &mut rasset::Loader<'a, S>,
+    directory: impl AsRef<Path>,
+    extension: &str,
+    f: impl Fn(&mut rasset::Loader<'a, S>, &Path) -> Result<(), AssetLoadError>
 ) -> Result<(), AssetLoadError>
 where
-    D: DeserializeOwned,
-    RenderAssets: HasRegistry<D::Tag>
+    RenderAssets: HasRegistry<T>
 {
     let directory = directory.as_ref();
-    let files = collect_files(directory, "ron")?;
+    let files = collect_files(directory, extension)?;
 
     tracing::info!(
-        kind = %D::Tag::KIND,
+        kind = %T::KIND,
         count = %files.len(),
         "Loading asset category"
     );
 
     for entry in files {
         let path = entry.path();
-        let file = File::open(path).map_err(|e| AssetLoadError::Read {
-            path: path.to_path_buf(),
-            source: e
-        })?;
-        let definition: D = ron::de::from_reader(BufReader::new(file)).map_err(|e| {
-            AssetLoadError::Parse {
-                path: path.to_path_buf(),
-                source: e
-            }
-        })?;
-        let key = path_to_key(directory, path)?;
-        loader.load(key, &definition)?;
-        tracing::debug!(
-            path = %path.display(),
-            "Loaded asset"
-        );
+        f(loader, path)?;
     }
 
     Ok(())
 }
+
+fn load_ron_asset<T: DeserializeOwned>(path: &Path) -> Result<T, AssetLoadError> {
+    let file = File::open(path).map_err(|e| AssetLoadError::Read {
+        path: path.to_path_buf(),
+        source: e
+    })?;
+    ron::de::from_reader(BufReader::new(file)).map_err(|e| AssetLoadError::Parse {
+        path: path.to_path_buf(),
+        source: e
+    })
+}
+
 
 fn collect_files(
     directory: &Path,

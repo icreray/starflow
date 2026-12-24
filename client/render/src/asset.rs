@@ -100,7 +100,9 @@ pub enum Kind {
 #[derive(Error, Debug)]
 pub enum Error {
     #[error("Missing {kind} dependency {key}")]
-    MissingDependency { kind: Kind, key: Key }
+    MissingDependency { kind: Kind, key: Key },
+    #[error("Failed to compile shader: {0}")]
+    CompileShader(#[from] wesl::Error)
 }
 
 impl Error {
