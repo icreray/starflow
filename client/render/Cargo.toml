@@ -17,6 +17,7 @@ winit = ["dep:winit", "starflow-utils/winit"]
 starflow-utils.workspace = true
 
 # External
+bumpalo = "3.20"
 derive_more.workspace = true
 thiserror.workspace = true
 wesl = "0.6"

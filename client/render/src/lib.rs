@@ -1,4 +1,5 @@
 pub mod asset;
+pub mod graph;
 
 mod context;
 mod renderer;

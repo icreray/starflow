@@ -1,9 +1,6 @@
 use std::iter;
 
-use wgpu::{
-    Color, CommandEncoderDescriptor, LoadOp, Operations, RenderPassColorAttachment,
-    RenderPassDescriptor, StoreOp
-};
+use wgpu::CommandEncoderDescriptor;
 
 use starflow_utils::default;
 
@@ -11,6 +8,7 @@ use crate::{
     RendererCreateError, RendererSettings, SurfaceError,
     asset::{self, RenderAssets},
     context::GpuContext,
+    graph::{RenderGraph, RenderGraphContext, RenderGraphInit},
     surface::{FrameStatus, Surface, SurfaceTarget}
 };
 
@@ -18,7 +16,8 @@ use crate::{
 pub struct Renderer {
     ctx: GpuContext,
     surface: Surface,
-    assets: RenderAssets
+    assets: RenderAssets,
+    graph: RenderGraph
 }
 
 impl Renderer {
@@ -32,7 +31,8 @@ impl Renderer {
         Ok(Self {
             ctx: context,
             surface,
-            assets: default()
+            assets: default(),
+            graph: default()
         })
     }
 
@@ -42,6 +42,13 @@ impl Renderer {
             assets: &mut self.assets,
             surface_format: self.surface.format()
         })
+    }
+
+    pub fn init_graph(&mut self) -> RenderGraphInit<'_> {
+        RenderGraphInit {
+            assets: &self.assets,
+            graph: &mut self.graph
+        }
     }
 
     pub fn render(&self) -> Result<(), SurfaceError> {
@@ -55,24 +62,11 @@ impl Renderer {
             .device
             .create_command_encoder(&CommandEncoderDescriptor { label: None });
 
-        {
-            let _ = encoder.begin_render_pass(&RenderPassDescriptor {
-                label: Some("blit_render_pass"),
-                color_attachments: &[Some(RenderPassColorAttachment {
-                    view: &frame.view,
-                    depth_slice: None,
-                    resolve_target: None,
-                    ops: Operations {
-                        load: LoadOp::Clear(Color::BLACK),
-                        store: StoreOp::Store
-                    }
-                })],
-                depth_stencil_attachment: None,
-                timestamp_writes: None,
-                occlusion_query_set: None,
-                multiview_mask: None
-            });
-        }
+        self.graph.execute(RenderGraphContext {
+            encoder: &mut encoder,
+            frame: &frame,
+            assets: &self.assets
+        });
 
         self.ctx.queue.submit(iter::once(encoder.finish()));
         self.ctx.queue.present(frame.surface);

@@ -90,9 +90,9 @@ pub enum SurfaceError {
 
 
 /// Current frame to draw on
-pub(crate) struct RenderFrame {
+pub struct RenderFrame {
     pub(crate) surface: wgpu::SurfaceTexture,
-    pub(crate) view: TextureView
+    pub view: TextureView
 }
 
 
