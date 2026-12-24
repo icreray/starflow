@@ -1,0 +1,12 @@
+RenderPipeline(
+    layout: None,
+    vertex: VertexState(
+        module: "fullscreen"
+    ),
+    fragment: Some(FragmentState(
+        module: "blit",
+        targets: [Some(ColorTargetState(
+            format: FromSurface
+        ))]
+    ))
+)

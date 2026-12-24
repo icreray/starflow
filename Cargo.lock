@@ -1908,6 +1908,7 @@ dependencies = [
 name = "starflow_render"
 version = "0.0.1"
 dependencies = [
+ "bumpalo",
  "derive_more",
  "serde",
  "starflow_utils",

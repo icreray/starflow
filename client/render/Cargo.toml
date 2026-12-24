@@ -20,6 +20,7 @@ wesl = { version = "0.6" }
 
 derive_more = { workspace = true }
 thiserror = { workspace = true }
+bumpalo = { workspace = true }
 
 starflow_utils = { workspace = true }
 

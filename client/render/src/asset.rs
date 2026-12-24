@@ -66,6 +66,12 @@ impl RenderAssets {
     }
 
     #[inline]
+    pub fn handle_or_err<T: Tag>(&self, key: &str) -> Result<Handle<T>>
+    where Self: HasRegistry<T> {
+        Ok(self.get_registry().handle_or_err(key)?)
+    }
+
+    #[inline]
     pub fn get_or_err<T: Tag>(&self, key: &str) -> Result<&T::Value>
     where Self: HasRegistry<T> {
         Ok(self.get_registry().get_or_err(key)?)
