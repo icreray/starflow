@@ -25,7 +25,7 @@ impl Definition for ComputePipeline {
         let layout = self
             .layout
             .as_ref()
-            .map(|key| ctx.assets.get_or_missing_dep::<PipelineLayouts>(key))
+            .map(|key| ctx.assets.get_or_err::<PipelineLayouts>(key))
             .transpose()?;
 
         Ok(ctx
@@ -33,7 +33,7 @@ impl Definition for ComputePipeline {
             .create_compute_pipeline(&ComputePipelineDescriptor {
                 label: Some(key),
                 layout,
-                module: ctx.assets.get_or_missing_dep::<Shaders>(&self.module)?,
+                module: ctx.assets.get_or_err::<Shaders>(&self.module)?,
                 entry_point: None,
                 compilation_options: default(),
                 cache: None

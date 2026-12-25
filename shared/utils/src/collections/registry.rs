@@ -6,6 +6,8 @@ use std::{
     ops::{Index, IndexMut}
 };
 
+use thiserror::Error;
+
 use crate::{collections::FixedHashMap, default};
 
 
@@ -63,7 +65,7 @@ impl<T: RegistryTag> Registry<T> {
     }
 
     #[inline]
-    pub fn get_handle<Q>(&self, key: &Q) -> Option<Handle<T>>
+    pub fn handle<Q>(&self, key: &Q) -> Option<Handle<T>>
     where
         T::Key: Borrow<Q>,
         Q: Eq + Hash + ?Sized
@@ -72,12 +74,37 @@ impl<T: RegistryTag> Registry<T> {
     }
 
     #[inline]
+    pub fn handle_or_err<'a, Q>(
+        &self,
+        key: &'a Q
+    ) -> Result<Handle<T>, RegistryError<T::Key>>
+    where
+        T::Key: Borrow<Q> + From<&'a Q>,
+        Q: Eq + Hash + ?Sized
+    {
+        self.handle(key)
+            .ok_or_else(|| RegistryError::not_found::<T>(key.into()))
+    }
+
+    #[inline]
     pub fn get<Q>(&self, key: &Q) -> Option<&T::Value>
     where
         T::Key: Borrow<Q>,
         Q: Eq + Hash + ?Sized
     {
-        self.get_handle(key).map(|handle| &self[handle])
+        self.handle(key).map(|handle| &self[handle])
+    }
+
+    #[inline]
+    pub fn get_or_err<'a, Q>(
+        &self,
+        key: &'a Q
+    ) -> Result<&T::Value, RegistryError<T::Key>>
+    where
+        T::Key: Borrow<Q> + From<&'a Q>,
+        Q: Eq + Hash + ?Sized
+    {
+        self.handle_or_err(key).map(|handle| &self[handle])
     }
 }
 
@@ -152,7 +179,24 @@ impl<T: RegistryTag> fmt::Debug for Handle<T> {
 }
 
 
+#[derive(Error, Debug)]
+pub enum RegistryError<K> {
+    #[error("Entry `{key:?}` not found in registry `{registry}`")]
+    NotFound { registry: &'static str, key: K }
+}
+
+impl<K> RegistryError<K> {
+    pub fn not_found<T: RegistryTag>(key: K) -> Self {
+        Self::NotFound {
+            registry: T::NAME,
+            key
+        }
+    }
+}
+
+
 pub trait RegistryTag: Sized + 'static {
+    const NAME: &str;
     type Key: Eq + Hash;
     type Value;
 }
@@ -163,6 +207,7 @@ macro_rules! define_registry {
     ($visibility:vis $tag:ident<$k:ty, $v:ty>) => {
         $visibility enum $tag {}
         impl $crate::collections::RegistryTag for $tag {
+            const NAME: &str = stringify!($tag);
             type Key = $k;
             type Value = $v;
         }

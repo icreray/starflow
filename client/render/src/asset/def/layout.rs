@@ -47,7 +47,7 @@ impl Definition for PipelineLayout {
         let layouts = self
             .bind_group_layouts
             .iter()
-            .try_map_some(|key| ctx.assets.get_or_missing_dep::<BindGroupLayouts>(key))
+            .try_map_some(|key| ctx.assets.get_or_err::<BindGroupLayouts>(key))
             .collect::<Result<Box<_>, _>>()?;
 
         Ok(ctx

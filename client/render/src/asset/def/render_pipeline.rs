@@ -86,7 +86,7 @@ impl Definition for RenderPipeline {
         let layout = self
             .layout
             .as_ref()
-            .map(|key| ctx.assets.get_or_missing_dep::<PipelineLayouts>(key))
+            .map(|key| ctx.assets.get_or_err::<PipelineLayouts>(key))
             .transpose()?;
 
 
@@ -102,9 +102,7 @@ impl Definition for RenderPipeline {
             .collect();
 
         let vertex = wgpu::VertexState {
-            module: ctx
-                .assets
-                .get_or_missing_dep::<Shaders>(&self.vertex.module)?,
+            module: ctx.assets.get_or_err::<Shaders>(&self.vertex.module)?,
             entry_point: None,
             compilation_options: default(),
             buffers: &buffers
@@ -131,7 +129,7 @@ impl Definition for RenderPipeline {
                     })
                     .collect::<Box<_>>();
                 Ok(wgpu::FragmentState {
-                    module: ctx.assets.get_or_missing_dep::<Shaders>(&fragment.module)?,
+                    module: ctx.assets.get_or_err::<Shaders>(&fragment.module)?,
                     entry_point: None,
                     compilation_options: default(),
                     targets: &targets

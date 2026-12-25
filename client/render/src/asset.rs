@@ -6,11 +6,10 @@ pub use self::loader::*;
 
 use std::ops::Index;
 
-use derive_more::Display;
 use thiserror::Error;
 
 use starflow_utils::{
-    collections::{Handle, HasRegistry, Registry, RegistryTag},
+    collections::{Handle, HasRegistry, Registry, RegistryError, RegistryTag},
     define_registry, mark_as_multiregistry
 };
 use wgpu::Device;
@@ -30,27 +29,23 @@ pub type Key = Box<str>;
 pub trait Tag: RegistryTag<Key = Key>
 where RenderAssets: HasRegistry<Self>
 {
-    const KIND: Kind;
 }
 
 macro_rules! define_render_assets {
-    ($($visibility:vis $name:ident<$reg_ty:ty> { asset_ty: $ty:expr })+) => {
+    ($($visibility:vis $name:ident<$reg_ty:ty>;)+) => {
         $(
             define_registry!($visibility $name<Key, $reg_ty>);
-
-            impl Tag for $name {
-                const KIND: Kind = $ty;
-            }
+            impl Tag for $name {}
         )*
     };
 }
 
 define_render_assets! {
-    pub Shaders<wgpu::ShaderModule> { asset_ty: Kind::Shader }
-    pub BindGroupLayouts<wgpu::BindGroupLayout> { asset_ty: Kind::BindGroupLayout }
-    pub PipelineLayouts<wgpu::PipelineLayout> { asset_ty: Kind::PipelineLayout }
-    pub RenderPipelines<wgpu::RenderPipeline> { asset_ty: Kind::RenderPipeline }
-    pub ComputePipelines<wgpu::ComputePipeline> { asset_ty: Kind::ComputePipeline }
+    pub Shaders<wgpu::ShaderModule>;
+    pub BindGroupLayouts<wgpu::BindGroupLayout>;
+    pub PipelineLayouts<wgpu::PipelineLayout>;
+    pub RenderPipelines<wgpu::RenderPipeline>;
+    pub ComputePipelines<wgpu::ComputePipeline>;
 }
 
 mark_as_multiregistry!(RenderAssets {
@@ -63,18 +58,15 @@ mark_as_multiregistry!(RenderAssets {
 
 impl RenderAssets {
     #[inline]
-    pub fn get_handle<T: Tag>(&self, key: &str) -> Option<Handle<T>>
+    pub fn handle<T: Tag>(&self, key: &str) -> Option<Handle<T>>
     where Self: HasRegistry<T> {
-        self.get_registry().get_handle(key)
+        self.get_registry().handle(key)
     }
 
     #[inline]
-    pub fn get_or_missing_dep<T: Tag>(&self, key: &str) -> Result<&T::Value>
+    pub fn get_or_err<T: Tag>(&self, key: &str) -> Result<&T::Value>
     where Self: HasRegistry<T> {
-        let handle = self
-            .get_handle(key)
-            .ok_or_else(|| Error::missing_dependency::<T>(key.into()))?;
-        Ok(&self[handle])
+        Ok(self.get_registry().get_or_err(key)?)
     }
 }
 
@@ -88,28 +80,12 @@ where Self: HasRegistry<T>
 }
 
 
-#[derive(Clone, Copy, Display, Debug)]
-pub enum Kind {
-    Shader,
-    BindGroupLayout,
-    PipelineLayout,
-    RenderPipeline,
-    ComputePipeline
-}
-
 #[derive(Error, Debug)]
 pub enum Error {
-    #[error("Missing {kind} dependency {key}")]
-    MissingDependency { kind: Kind, key: Key },
+    #[error(transparent)]
+    MissingDependency(#[from] RegistryError<Key>),
     #[error("Failed to compile shader: {0}")]
     CompileShader(#[from] wesl::Error)
-}
-
-impl Error {
-    pub fn missing_dependency<T: Tag>(key: Key) -> Self
-    where RenderAssets: HasRegistry<T> {
-        Self::MissingDependency { kind: T::KIND, key }
-    }
 }
 
 pub type Result<T> = core::result::Result<T, Error>;

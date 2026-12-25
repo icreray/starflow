@@ -139,7 +139,7 @@ where
     let files = collect_files(directory, extension)?;
 
     tracing::info!(
-        kind = %T::KIND,
+        kind = %T::NAME,
         count = %files.len(),
         "Loading asset category"
     );
