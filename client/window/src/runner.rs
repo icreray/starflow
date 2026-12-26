@@ -4,7 +4,7 @@ use thiserror::Error;
 use winit::{
     application::ApplicationHandler,
     error::{EventLoopError, OsError},
-    event::{ElementState, KeyEvent, WindowEvent},
+    event::{DeviceEvent, DeviceId, ElementState, KeyEvent, WindowEvent},
     event_loop::{ActiveEventLoop, ControlFlow, EventLoop},
     keyboard::PhysicalKey,
     window::WindowId
@@ -143,6 +143,19 @@ where A: AppInit<Window> + WithInput + With<WindowEvents>
                 }
             }
             _ => {}
+        }
+    }
+
+    fn device_event(
+        &mut self,
+        _event_loop: &ActiveEventLoop,
+        _device_id: DeviceId,
+        event: DeviceEvent
+    ) {
+        if let Some(app) = self.app.as_mut()
+            && let DeviceEvent::MouseMotion { delta } = event
+        {
+            app.input_mut().accumulate_mouse_delta(delta.into());
         }
     }
 

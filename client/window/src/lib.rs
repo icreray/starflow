@@ -2,6 +2,8 @@ mod converters;
 mod event;
 mod runner;
 
+pub use winit::window::CursorGrabMode;
+
 pub use self::{
     event::WindowEvents,
     runner::{PlatformError, WindowedRunner}

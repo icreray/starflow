@@ -8,14 +8,16 @@ use crate::button::{ButtonCode, ButtonInput};
 
 #[derive(Default)]
 pub struct MouseInput {
-    pub last_pos: Vec2D,
     pub pos: Vec2D,
+    pub delta: Vec2D,
     pub buttons: ButtonInput<MouseButton>
 }
 
 impl MouseInput {
-    pub fn delta(&self) -> Vec2D { self.last_pos - self.pos }
-    pub fn end_frame(&mut self) { self.last_pos = self.pos }
+    pub fn end_frame(&mut self) {
+        self.delta = Vec2D::ZERO;
+        self.buttons.end_frame();
+    }
 }
 
 

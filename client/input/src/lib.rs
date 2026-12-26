@@ -15,6 +15,7 @@ pub trait InputTracker {
     fn release_key(&mut self, key: Key);
 
     fn move_cursor(&mut self, pos: Vec2D);
+    fn accumulate_mouse_delta(&mut self, delta: Vec2D);
     fn press_mouse_button(&mut self, button: MouseButton);
     fn release_mouse_button(&mut self, button: MouseButton);
 
@@ -53,6 +54,7 @@ impl InputTracker for InputState {
     fn release_key(&mut self, input: Key) { self.keyboard.release(input); }
 
     fn move_cursor(&mut self, pos: Vec2D) { self.mouse.pos = pos; }
+    fn accumulate_mouse_delta(&mut self, delta: Vec2D) { self.mouse.delta += delta; }
     fn press_mouse_button(&mut self, button: MouseButton) {
         self.mouse.buttons.press(button);
     }

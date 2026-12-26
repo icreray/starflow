@@ -15,7 +15,7 @@ use starflow_render::{
     Renderer, RendererCreateError, SurfaceError, bind_group::BindGroupError
 };
 use starflow_utils::{Size2, default};
-use starflow_window::{Window, WindowEvents, WindowedRunner};
+use starflow_window::{CursorGrabMode, Window, WindowEvents, WindowedRunner};
 
 use crate::{
     render::{AssetLoadError, RenderState, initialize_renderer},
@@ -65,6 +65,16 @@ impl App for ClientApp {
 
 impl ClientApp {
     fn handle_input(&mut self) {
+        // FIXME: Use events
+        if self.window.has_focus() {
+            self.window.set_cursor_visible(false);
+            let _ = self.window.set_cursor_grab(CursorGrabMode::Locked);
+        }
+        else {
+            self.window.set_cursor_visible(true);
+            let _ = self.window.set_cursor_grab(CursorGrabMode::None);
+        }
+
         // Camera WASD:
         let camera = &mut self.world.camera;
         if self.input.keyboard.is_just_pressed(Key::W) {
@@ -83,8 +93,7 @@ impl ClientApp {
 
         // Camera drag:
         let Size2 { width, height } = self.window.inner_size();
-        let delta =
-            self.input.mouse.delta().as_vec2() / vec2(width as f32, height as f32);
+        let delta = self.input.mouse.delta.as_vec2() / vec2(width as f32, height as f32);
         if delta != Vec2::ZERO {
             let yaw = Quat::from_rotation_y(delta.x);
             let pitch = Quat::from_axis_angle(*left, -delta.y);
