@@ -1,3 +1,6 @@
+#[cfg(feature = "derive")]
+pub use starflow_core_derive::With;
+
 pub trait App {
     type Error;
 
@@ -23,4 +26,9 @@ pub trait AppRunner {
 
     fn run<A>() -> AppExit<A::Error, Self::Error>
     where A: AppInit<Self::Input>;
+}
+
+pub trait With<T>: App {
+    fn get(&self) -> &T;
+    fn get_mut(&mut self) -> &mut T;
 }

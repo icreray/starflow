@@ -7,7 +7,7 @@ use winit::{
     window::WindowId
 };
 
-use starflow_core::{App, AppExit, AppInit, AppRunner};
+use starflow_core::app::{App, AppExit, AppInit, AppRunner};
 use starflow_utils::default;
 
 use crate::Window;
