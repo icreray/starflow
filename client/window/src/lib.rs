@@ -1,7 +1,11 @@
 mod converters;
+mod event;
 mod runner;
 
-pub use runner::{PlatformError, WindowedRunner};
+pub use self::{
+    event::WindowEvents,
+    runner::{PlatformError, WindowedRunner}
+};
 
 use std::sync::Arc;
 

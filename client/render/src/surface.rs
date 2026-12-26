@@ -36,7 +36,7 @@ impl Surface {
     pub fn size(&self) -> Size2<u32> { Size2::new(self.config.width, self.config.height) }
     pub fn format(&self) -> TextureFormat { self.config.format }
 
-    pub(crate) fn _resize(&mut self, device: &Device, size: Size2<NonZeroU32>) {
+    pub(crate) fn resize(&mut self, device: &Device, size: Size2<NonZeroU32>) {
         self.config.width = size.width.get();
         self.config.height = size.height.get();
         self.inner.configure(device, &self.config);

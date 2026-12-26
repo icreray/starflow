@@ -10,18 +10,18 @@ use winit::{
     window::WindowId
 };
 
-use starflow_core::app::{App, AppExit, AppInit, AppRunner};
+use starflow_core::app::{App, AppExit, AppExt, AppInit, AppRunner, With};
 use starflow_input::{InputTracker, WithInput};
 use starflow_utils::default;
 
-use crate::{Window, converters};
+use crate::{Window, WindowEvents, converters, event::WindowResized};
 
 
 /// Single window [`AppRunner`]
 pub struct WindowedRunner<A>(PhantomData<fn() -> A>);
 
 impl<A> AppRunner<A> for WindowedRunner<A>
-where A: AppInit<Window> + WithInput
+where A: AppInit<Window> + WithInput + With<WindowEvents>
 {
     type Input = Window;
     type Error = PlatformError;
@@ -67,7 +67,7 @@ impl<A: App> Default for AppHandler<A> {
 }
 
 impl<A> ApplicationHandler for AppHandler<A>
-where A: AppInit<Window> + WithInput
+where A: AppInit<Window> + WithInput + With<WindowEvents>
 {
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
         if self.app.is_none() {
@@ -103,6 +103,11 @@ where A: AppInit<Window> + WithInput
 
         match event {
             WindowEvent::CloseRequested => event_loop.exit(),
+            WindowEvent::Resized(size) => {
+                app.get_mut::<WindowEvents>().resized = Some(WindowResized {
+                    new_size: size.into()
+                })
+            }
             WindowEvent::KeyboardInput {
                 event:
                     KeyEvent {
@@ -148,5 +153,6 @@ where A: AppInit<Window> + WithInput
         };
 
         app.input_mut().end_frame();
+        *app.get_mut::<WindowEvents>() = default();
     }
 }

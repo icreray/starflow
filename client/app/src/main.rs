@@ -15,7 +15,7 @@ use starflow_render::{
     Renderer, RendererCreateError, SurfaceError, bind_group::BindGroupError
 };
 use starflow_utils::{Size2, default};
-use starflow_window::{Window, WindowedRunner};
+use starflow_window::{Window, WindowEvents, WindowedRunner};
 
 use crate::{
     render::{AssetLoadError, RenderState, initialize_renderer},
@@ -26,6 +26,7 @@ use crate::{
 #[derive(app::With)]
 struct ClientApp {
     window: Window,
+    window_events: WindowEvents,
     input: InputState,
     renderer: Renderer,
     render_state: RenderState,
@@ -39,6 +40,7 @@ impl AppInit<Window> for ClientApp {
         let (renderer, resources) = initialize_renderer(&window)?;
         Ok(Self {
             window,
+            window_events: default(),
             input: default(),
             renderer,
             render_state: RenderState::with_resources(resources),
@@ -53,7 +55,8 @@ impl App for ClientApp {
     fn update(&mut self) -> Result<(), Self::Error> {
         self.handle_input();
         self.world.extract(&mut self.render_state);
-        self.render_state.prepare(self.renderer.prepare());
+        self.render_state
+            .prepare(self.renderer.prepare(), &self.window_events);
         self.renderer.render()?;
         self.window.request_redraw();
         Ok(())

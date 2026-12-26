@@ -83,6 +83,7 @@ impl Renderer {
     pub fn prepare(&mut self) -> resources::PrepareContext<'_> {
         resources::PrepareContext {
             resources: &mut self.resources,
+            surface: &mut self.surface,
             device: &self.ctx.device,
             queue: &self.ctx.queue
         }

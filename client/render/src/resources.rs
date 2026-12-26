@@ -1,3 +1,5 @@
+use std::num::NonZeroU32;
+
 pub use wgpu::{
     AddressMode, BufferAddress, BufferUsages, CompareFunction, FilterMode,
     MipmapFilterMode, SamplerBorderColor, TextureFormat, TextureUsages
@@ -8,7 +10,8 @@ use wgpu::{Device, Extent3d, Queue, TextureDimension};
 use starflow_utils::{
     Size2,
     collections::{Handle, Registry},
-    default, define_registry, impl_multiregistry_index, mark_as_multiregistry
+    default, define_registry, impl_multiregistry_index, impl_multiregistry_index_mut,
+    mark_as_multiregistry
 };
 
 use crate::surface::Surface;
@@ -96,7 +99,9 @@ mark_as_multiregistry!(RenderResources {
     Textures => self.textures,
     Samplers => self.samplers
 });
+
 impl_multiregistry_index!(RenderResources);
+impl_multiregistry_index_mut!(RenderResources);
 
 
 // Buffer
@@ -180,6 +185,16 @@ impl From<Size2<u32>> for TextureSize {
     }
 }
 
+impl From<Size2<NonZeroU32>> for TextureSize {
+    fn from(size: Size2<NonZeroU32>) -> Self {
+        Self::D2 {
+            width: size.width.get(),
+            height: size.height.get(),
+            array_layers: 1
+        }
+    }
+}
+
 
 // Sampler
 
@@ -222,6 +237,7 @@ impl Default for SamplerDescriptor {
 
 pub struct PrepareContext<'a> {
     pub(crate) resources: &'a mut RenderResources,
+    pub(crate) surface: &'a mut Surface,
     pub(crate) device: &'a Device,
     pub(crate) queue: &'a Queue
 }
@@ -250,6 +266,28 @@ impl<'a> PrepareContext<'a> {
                 .write(value)
                 .unwrap();
         }
+    }
+
+    pub fn resize_texture(&mut self, texture: Handle<Textures>, new_size: TextureSize) {
+        let (dimension, size) = new_size.to_dim_and_extent3d();
+        let texture = &mut self.resources[texture];
+        let old_texture = texture.texture();
+        let new_texture = self.device.create_texture(&wgpu::TextureDescriptor {
+            label: None, // TODO: Add way to restore labels
+            size,
+            mip_level_count: old_texture.mip_level_count(),
+            sample_count: old_texture.sample_count(),
+            dimension,
+            format: old_texture.format(),
+            usage: old_texture.usage(),
+            view_formats: &[],
+            texture_binding_view_dimension: old_texture.texture_binding_view_dimension()
+        });
+        *texture = new_texture.create_view(&default());
+    }
+
+    pub fn resize_surface(&mut self, new_size: Size2<NonZeroU32>) {
+        self.surface.resize(self.device, new_size);
     }
 }
 
