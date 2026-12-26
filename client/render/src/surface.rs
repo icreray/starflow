@@ -2,7 +2,8 @@ use std::num::NonZeroU32;
 
 use thiserror::Error;
 use wgpu::{
-    CurrentSurfaceTexture, Device, SurfaceConfiguration, TextureFormat, TextureView
+    CurrentSurfaceTexture, Device, Extent3d, SurfaceConfiguration, TextureFormat,
+    TextureView
 };
 
 use starflow_utils::{Size2, default};
@@ -11,7 +12,7 @@ use crate::{RendererCreateError, context::GpuContext};
 
 
 /// Handle to presentable surface which created from owned source (e.g. from `Arc<Window>`)
-pub(crate) struct Surface {
+pub struct Surface {
     inner: wgpu::Surface<'static>,
     config: SurfaceConfiguration
 }
@@ -93,6 +94,13 @@ pub enum SurfaceError {
 pub struct RenderFrame {
     pub(crate) surface: wgpu::SurfaceTexture,
     pub view: TextureView
+}
+
+impl RenderFrame {
+    pub fn size(&self) -> Size2<u32> {
+        let Extent3d { width, height, .. } = self.surface.texture.size();
+        Size2::new(width, height)
+    }
 }
 
 

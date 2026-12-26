@@ -1,0 +1,18 @@
+BindGroupLayout(
+    entries: [
+        (
+            binding: 0,
+            visibility: "FRAGMENT",
+            ty: Texture(
+                sample_type: Float(filterable: true),
+                view_dimension: r#2d,
+                multisampled: false
+            )
+        ),
+        (
+            binding: 1,
+            visibility: "FRAGMENT",
+            ty: Sampler(filtering)
+        )
+    ]
+)

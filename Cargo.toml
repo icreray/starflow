@@ -30,14 +30,14 @@ starflow-window = { path = "client/window" }
 
 # Core & Diagnostic
 anyhow = "1.0" 
-derive_more = { version = "2.1" }
+derive_more = "2.1"
 thiserror = "2.0"
 tracing = "0.1"
 
 # Serialization & GPU Memory Layout
-bytemuck = { version = "1.25" }
-encase = { version = "0.13"}
-serde = { version = "1.0" }
+bytemuck = "1.25"
+encase = "0.13"
+serde = "1.0"
 
 # Client Windowing & Graphics
 winit =  { version = "0.30", default-features = false }

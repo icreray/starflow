@@ -2,13 +2,15 @@ use std::iter;
 
 use wgpu::CommandEncoderDescriptor;
 
-use starflow_utils::default;
+use starflow_utils::{collections::HasRegistry, default};
 
 use crate::{
     RendererCreateError, RendererSettings, SurfaceError,
     asset::{self, RenderAssets},
+    bind_group::{BindGroupInit, BindGroups},
     context::GpuContext,
     graph::{RenderGraph, RenderGraphContext, RenderGraphInit},
+    resources::{self, RenderResources, RenderResourcesInit},
     surface::{FrameStatus, Surface, SurfaceTarget}
 };
 
@@ -17,6 +19,8 @@ pub struct Renderer {
     ctx: GpuContext,
     surface: Surface,
     assets: RenderAssets,
+    resources: RenderResources,
+    bind_groups: BindGroups,
     graph: RenderGraph
 }
 
@@ -32,10 +36,13 @@ impl Renderer {
             ctx: context,
             surface,
             assets: default(),
+            resources: default(),
+            bind_groups: default(),
             graph: default()
         })
     }
 
+    #[must_use]
     pub fn asset_loader(&mut self) -> asset::Loader<'_> {
         asset::Loader::new(asset::CreationContext {
             device: &self.ctx.device,
@@ -44,10 +51,40 @@ impl Renderer {
         })
     }
 
+    #[must_use]
+    pub fn init_resources(&mut self) -> RenderResourcesInit<'_> {
+        RenderResourcesInit {
+            device: &self.ctx.device,
+            resources: &mut self.resources,
+            surface: &self.surface
+        }
+    }
+
+    #[must_use]
+    pub fn init_bind_groups(&mut self) -> BindGroupInit<'_> {
+        BindGroupInit {
+            resources: &self.resources,
+            device: &self.ctx.device,
+            bind_groups: &mut self.bind_groups,
+            layouts: self.assets.get_registry()
+        }
+    }
+
+    #[must_use]
     pub fn init_graph(&mut self) -> RenderGraphInit<'_> {
         RenderGraphInit {
+            graph: &mut self.graph,
             assets: &self.assets,
-            graph: &mut self.graph
+            bind_groups: &self.bind_groups
+        }
+    }
+
+    #[must_use]
+    pub fn prepare(&mut self) -> resources::PrepareContext<'_> {
+        resources::PrepareContext {
+            resources: &mut self.resources,
+            device: &self.ctx.device,
+            queue: &self.ctx.queue
         }
     }
 
@@ -65,7 +102,8 @@ impl Renderer {
         self.graph.execute(RenderGraphContext {
             encoder: &mut encoder,
             frame: &frame,
-            assets: &self.assets
+            assets: &self.assets,
+            bind_groups: &self.bind_groups
         });
 
         self.ctx.queue.submit(iter::once(encoder.finish()));

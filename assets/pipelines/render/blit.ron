@@ -1,5 +1,5 @@
 RenderPipeline(
-    layout: None,
+    layout: Some("blit"),
     vertex: VertexState(
         module: "fullscreen"
     ),

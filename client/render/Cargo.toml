@@ -9,6 +9,7 @@ workspace = true
 
 
 [features]
+encase = ["dep:encase"]
 serde = ["dep:serde", "wgpu/serde"]
 winit = ["dep:winit", "starflow-utils/winit"]
 
@@ -18,11 +19,12 @@ starflow-utils.workspace = true
 
 # External
 bumpalo = "3.20"
-derive_more.workspace = true
+derive_more = { workspace = true, features = ["deref", "index"] }
 thiserror.workspace = true
 wesl = "0.6"
 wgpu.workspace = true
 
 # Optional
-winit = { workspace = true, optional = true, features = ["rwh_06"] }
+encase = { workspace = true, optional = true }
 serde = { workspace = true, optional = true }
+winit = { workspace = true, optional = true, features = ["rwh_06"] }

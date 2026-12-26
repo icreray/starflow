@@ -1,0 +1,13 @@
+BindGroupLayout(
+    entries: [
+        (
+            binding: 0,
+            visibility: "COMPUTE",
+            ty: StorageTexture(
+                access: r#write-only,
+                format: "rgba16float",
+                view_dimension: r#2d
+            )
+        )
+    ]
+)

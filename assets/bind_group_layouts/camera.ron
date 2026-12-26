@@ -1,0 +1,9 @@
+BindGroupLayout(
+    entries: [
+        (
+            binding: 0,
+            visibility: "COMPUTE",
+            ty: Buffer(ty: Uniform)
+        )
+    ]
+)

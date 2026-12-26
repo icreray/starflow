@@ -1,0 +1,3 @@
+PipelineLayout(
+    bind_group_layouts: [Some("frame_input")]
+)

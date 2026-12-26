@@ -1,5 +1,7 @@
 pub mod asset;
+pub mod bind_group;
 pub mod graph;
+pub mod resources;
 
 mod context;
 mod renderer;

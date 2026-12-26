@@ -82,7 +82,7 @@ impl RenderAssets {
 pub enum Error {
     #[error(transparent)]
     MissingDependency(#[from] RegistryError<Key>),
-    #[error("Failed to compile shader: {0}")]
+    #[error("Failed to compile shader")]
     CompileShader(#[from] wesl::Error)
 }
 
