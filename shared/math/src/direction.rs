@@ -17,6 +17,7 @@ pub type Dir3A = Dir<Vec3A>;
 
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Deref, Debug)]
+#[cfg_attr(feature = "bytemuck", derive(bytemuck::NoUninit))]
 pub struct Dir<V: FloatVec>(V);
 
 impl<V: FloatVec> Dir<V> {
@@ -50,3 +51,34 @@ impl<V: FloatVec> Dir<V> {
         Self(value)
     }
 }
+
+
+#[cfg(feature = "bytemuck")]
+mod bytemuck_feature {
+    use bytemuck::{CheckedBitPattern, Pod};
+
+    use super::{Dir, FloatVec};
+
+    // SAFETY:
+    // 1. `Dir<V>` is `#[repr(transparent)]` over `V`, so its bit representation is
+    //    identical to `V`.
+    // 2. The bit pattern is valid only when the underlying vector is normalized, which is
+    //    checked by `is_valid_bit_pattern` before constructing a `Dir<V>`.
+    #[allow(unsafe_code)]
+    unsafe impl<V: FloatVec> CheckedBitPattern for Dir<V>
+    where V: Pod
+    {
+        type Bits = V;
+
+        fn is_valid_bit_pattern(bits: &Self::Bits) -> bool { bits.is_normalized() }
+    }
+}
+
+#[cfg(feature = "encase")]
+encase::impl_wrapper!(
+    Dir<T>;
+    (T: FloatVec);
+    using
+        Ref{ .0 }
+        From{ new_unchecked }
+);

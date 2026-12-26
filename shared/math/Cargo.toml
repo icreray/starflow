@@ -6,8 +6,15 @@ edition = "2024"
 [lints]
 workspace = true
 
+[features]
+bytemuck = ["dep:bytemuck", "glam/bytemuck"]
+encase = ["dep:encase", "glam/encase-013"]
+
 [dependencies]
 glam = "0.34.3"
 num-traits = "0.2.19"
 
 derive_more = { workspace = true }
+
+bytemuck = { workspace = true, optional = true }
+encase = { workspace = true, optional = true }
