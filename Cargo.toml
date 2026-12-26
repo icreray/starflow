@@ -27,11 +27,12 @@ wgpu = "31.0.1"
 tracing = "0.1.45"
 
 # Utilities
-derive_more = { version = "2.1.1", features = ["deref", "deref_mut", "display"] }
+derive_more = { version = "2.1.1", features = ["deref", "deref_mut", "display", "index"] }
+
 serde = { version = "1.0.230", features = ["serde_derive"] }
 anyhow = "1.0.105" 
 thiserror = "2.0.21"
-bumpalo = { version = "3.20.4" }
+bumpalo = { version = "3.20.4", features = ["boxed"] }
 bytemuck = { version = "1.25.2", features = ["derive"] }
 encase = { version = "0.13.0"}
 

@@ -1,6 +1,7 @@
 Manifest(
     targets: [
         "blit",
-        "fullscreen"
+        "fullscreen",
+        "trace/dda"
     ]
 )

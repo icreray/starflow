@@ -1863,10 +1863,12 @@ name = "starflow_app"
 version = "0.0.1"
 dependencies = [
  "anyhow",
+ "encase",
  "futures-lite",
  "ron",
  "serde",
  "starflow_core",
+ "starflow_math",
  "starflow_render",
  "starflow_utils",
  "starflow_window",
@@ -1910,6 +1912,7 @@ version = "0.0.1"
 dependencies = [
  "bumpalo",
  "derive_more",
+ "encase",
  "serde",
  "starflow_utils",
  "thiserror 2.0.24",

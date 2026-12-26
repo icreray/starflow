@@ -242,7 +242,6 @@ macro_rules! mark_as_multiregistry {
     };
 }
 
-
 #[macro_export]
 macro_rules! impl_multiregistry_index {
     ($multiregistry:ty) => {

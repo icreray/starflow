@@ -11,6 +11,7 @@ workspace = true
 [features]
 winit = ["dep:winit", "starflow_utils/winit"]
 serde = ["dep:serde", "wgpu/serde"]
+encase = ["dep:encase"]
 
 
 [dependencies]
@@ -25,3 +26,4 @@ bumpalo = { workspace = true }
 starflow_utils = { workspace = true }
 
 serde = { workspace = true, optional = true } 
+encase = { workspace = true, optional = true }

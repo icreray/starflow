@@ -8,10 +8,11 @@ workspace = true
 
 [dependencies]
 starflow_core = { workspace = true }
+starflow_math = { workspace = true, features = ["encase"] }
 starflow_utils = { workspace = true }
 
 starflow_window = { workspace = true }
-starflow_render = { workspace = true, features = ["winit", "serde"] }
+starflow_render = { workspace = true, features = ["winit", "serde", "encase"] }
 
 tracing = { workspace = true }
 tracing-subscriber = { version = "0.3.24", features = ["env-filter", "fmt"] }
@@ -19,6 +20,7 @@ tracing-subscriber = { version = "0.3.24", features = ["env-filter", "fmt"] }
 anyhow = { workspace = true }
 thiserror = { workspace = true }
 serde = { workspace = true }
+encase = { workspace = true }
 
 futures-lite = "2.6.1"
 ron = "0.12.3"

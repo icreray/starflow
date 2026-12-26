@@ -15,6 +15,7 @@ use starflow_utils::collections::{Handle, HasRegistry, RegistryTag};
 use crate::asset::{self, CreationContext, RenderAssets};
 
 
+// TODO: Add custom serde implementations rather than depending on wgpu implementations
 pub trait Definition
 where RenderAssets: HasRegistry<Self::Tag>
 {
