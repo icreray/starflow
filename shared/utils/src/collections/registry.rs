@@ -241,3 +241,39 @@ macro_rules! mark_as_multiregistry {
         )+
     };
 }
+
+
+#[macro_export]
+macro_rules! impl_multiregistry_index {
+    ($multiregistry:ty) => {
+        impl<T: $crate::collections::RegistryTag>
+            std::ops::Index<$crate::collections::Handle<T>> for $multiregistry
+        where Self: $crate::collections::HasRegistry<T>
+        {
+            type Output = T::Value;
+
+            #[inline]
+            fn index(&self, handle: $crate::collections::Handle<T>) -> &Self::Output {
+                &$crate::collections::HasRegistry::<T>::get_registry(self)[handle]
+            }
+        }
+    };
+}
+
+#[macro_export]
+macro_rules! impl_multiregistry_index_mut {
+    ($multiregistry:ty) => {
+        impl<T: $crate::collections::RegistryTag>
+            std::ops::IndexMut<$crate::collections::Handle<T>> for $multiregistry
+        where Self: $crate::collections::HasRegistry<T>
+        {
+            #[inline]
+            fn index_mut(
+                &mut self,
+                handle: $crate::collections::Handle<T>
+            ) -> &mut Self::Output {
+                &mut $crate::collections::HasRegistry::<T>::get_registry_mut(self)[handle]
+            }
+        }
+    };
+}

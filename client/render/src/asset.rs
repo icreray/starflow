@@ -4,13 +4,12 @@ mod loader;
 
 pub use self::loader::*;
 
-use std::ops::Index;
-
 use thiserror::Error;
 
 use starflow_utils::{
     collections::{Handle, HasRegistry, Registry, RegistryError, RegistryTag},
-    define_registry, mark_as_multiregistry
+    define_registry, impl_multiregistry_index, impl_multiregistry_index_mut,
+    mark_as_multiregistry
 };
 use wgpu::Device;
 
@@ -56,6 +55,9 @@ mark_as_multiregistry!(RenderAssets {
     ComputePipelines => self.compute_pipelines
 });
 
+impl_multiregistry_index!(RenderAssets);
+impl_multiregistry_index_mut!(RenderAssets);
+
 impl RenderAssets {
     #[inline]
     pub fn handle<T: Tag>(&self, key: &str) -> Option<Handle<T>>
@@ -69,16 +71,6 @@ impl RenderAssets {
         Ok(self.get_registry().get_or_err(key)?)
     }
 }
-
-impl<T: Tag> Index<Handle<T>> for RenderAssets
-where Self: HasRegistry<T>
-{
-    type Output = T::Value;
-
-    #[inline]
-    fn index(&self, handle: Handle<T>) -> &Self::Output { &self.get_registry()[handle] }
-}
-
 
 #[derive(Error, Debug)]
 pub enum Error {
