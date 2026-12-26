@@ -6,7 +6,7 @@ mod world;
 use thiserror::Error;
 
 use starflow_core::app::{self, App, AppExit, AppInit, AppRunner};
-use starflow_input::{InputState, impl_with_input, keyboard::Key};
+use starflow_input::{InputState, impl_with_input, keyboard::Key, mouse::MouseButton};
 use starflow_math::{
     direction::Dir3,
     quaternion::Quat,
@@ -60,6 +60,7 @@ impl App for ClientApp {
 
     fn update(&mut self) -> Result<(), Self::Error> {
         self.handle_input();
+        self.world.update(&self.window_events);
         self.world.extract(&mut self.render_state);
         self.render_state.prepare(
             self.renderer.prepare(),
@@ -75,7 +76,7 @@ impl App for ClientApp {
 impl ClientApp {
     fn handle_input(&mut self) {
         // FIXME: Use events
-        if self.window.has_focus() {
+        if !self.input.keyboard.is_pressed(Key::AltLeft) {
             self.window.set_cursor_visible(false);
             let _ = self.window.set_cursor_grab(CursorGrabMode::Locked);
         }
@@ -106,15 +107,21 @@ impl ClientApp {
             camera.eye -= *camera.up;
         }
 
-
         // Camera drag:
-        let Size2 { width, height } = self.window.inner_size();
-        let delta = self.input.mouse.delta.as_vec2() / vec2(width as f32, height as f32);
-        if delta != Vec2::ZERO {
-            let yaw = Quat::from_rotation_y(delta.x);
-            let pitch = Quat::from_axis_angle(*left, -delta.y);
-            let rotation = pitch * yaw;
-            camera.dir = Dir3::new_normalize(rotation * *camera.dir);
+        if !self.input.keyboard.is_pressed(Key::AltLeft) {
+            let Size2 { width, height } = self.window.inner_size();
+            let delta =
+                self.input.mouse.delta.as_vec2() / vec2(width as f32, height as f32);
+            if delta != Vec2::ZERO {
+                let yaw = Quat::from_rotation_y(delta.x);
+                let pitch = Quat::from_axis_angle(*left, -delta.y);
+                let rotation = pitch * yaw;
+                camera.dir = Dir3::new_normalize(rotation * *camera.dir);
+            }
+        }
+
+        if self.input.mouse.buttons.is_just_pressed(MouseButton::Left) {
+            self.world.voxels.set_voxel(camera.eye.as_ivec3(), 1);
         }
     }
 }

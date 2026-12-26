@@ -44,8 +44,11 @@ struct Hit {
     found: bool,
     t: f32,
     normal: vec3f,
-    material: u32,
+    color: vec3f,
+    voxel_coord: vec3i
 }
+
+const HIT_MISS = Hit(false, 0., vec3f(0.), vec3f(0.), vec3i(0));
 
 
 @group(0) @binding(0)
@@ -276,7 +279,8 @@ fn trace_brick(
                 true,
                 t,
                 normal,
-                material
+                material_color(material),
+                dda.cell
             );
         }
         let advance = advance_dda(dda);
@@ -288,12 +292,7 @@ fn trace_brick(
         normal = advance.normal;
     }
 
-    return Hit(
-        false,
-        0.0,
-        vec3f(0.0),
-        0u
-    );
+    return HIT_MISS;
 }
 
 
@@ -307,7 +306,7 @@ fn trace_world(ray: Ray) -> Hit {
         clip_max
     );
     if (interval.y < interval.x) {
-        return Hit(false, 0.0, vec3f(0.0), 0u);
+        return HIT_MISS;
     }
     var t = interval.x;
     var dda = init_dda(
@@ -367,12 +366,7 @@ fn trace_world(ray: Ray) -> Hit {
         entry_normal = advance.normal;
     }
 
-    return Hit(
-        false,
-        0.0,
-        vec3f(0.0),
-        0u
-    );
+    return HIT_MISS;
 }
 
 
@@ -380,16 +374,7 @@ fn trace_world(ray: Ray) -> Hit {
 fn main(@builtin(global_invocation_id) id: vec3u) {
     let screen_size = textureDimensions(output_texture);
 
-    if (
-        id.x >= screen_size.x ||
-        id.y >= screen_size.y
-    ) {
-        return;
-    }
-
-    let uv = (vec2f(id.xy) + 0.5) /
-             vec2f(screen_size);
-
+    let uv = (vec2f(id.xy) + 0.5) / vec2f(screen_size);
     let ray = ray_from_camera(
         camera.inv_view_proj,
         camera.position,
@@ -397,7 +382,6 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
     );
 
     let hit = trace_world(ray);
-
     var color = vec3f(0.08, 0.12, 0.18);
 
     if (hit.found) {
@@ -412,8 +396,13 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
             dot(normal, light_dir),
             0.0
         );
-        let base = material_color(hit.material);
-        color = base * (0.2 + 0.8 * diffuse);
+        let base = hit.color;
+        let debug_color = vec3f(
+            f32(hit.voxel_coord.x % BRICK_SIZE) / f32(BRICK_SIZE),
+            f32(hit.voxel_coord.y % BRICK_SIZE) / f32(BRICK_SIZE),
+            f32(hit.voxel_coord.z % BRICK_SIZE) / f32(BRICK_SIZE)
+        );
+        color = mix(base, debug_color, 0.5) * (0.2 + 0.8 * diffuse);
     }
 
     textureStore(

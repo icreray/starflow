@@ -30,6 +30,7 @@ impl RenderState {
         let bind = &self.handles.bind_groups;
 
         prepare.write_uniform_buffer(res.camera, &self.camera);
+
         if let Some(event) = &events.resized {
             let new_size = event.new_size.max_each(1).try_cast().unwrap();
             prepare.resize_surface(new_size);
