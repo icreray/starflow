@@ -2,13 +2,14 @@ mod render;
 
 use thiserror::Error;
 
-use starflow_core::{App, AppExit, AppInit, AppRunner};
+use starflow_core::app::{self, App, AppExit, AppInit, AppRunner};
 use starflow_render::{Renderer, RendererCreateError, SurfaceError};
 use starflow_window::{Window, WindowedRunner};
 
 use crate::render::{AssetLoadError, initialize_renderer};
 
 
+#[derive(app::With)]
 struct ClientApp {
     #[allow(unused)]
     window: Window,
@@ -35,7 +36,7 @@ impl App for ClientApp {
 
 fn main() -> anyhow::Result<()> {
     init_tracing();
-    match WindowedRunner::run::<ClientApp>() {
+    match WindowedRunner::<ClientApp>::run() {
         AppExit::Success => Ok(()),
         AppExit::Error(e) => Err(e.into()),
         AppExit::RunnerError(e) => Err(e.into())

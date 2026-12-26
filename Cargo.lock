@@ -1879,6 +1879,19 @@ dependencies = [
 [[package]]
 name = "starflow_core"
 version = "0.0.1"
+dependencies = [
+ "starflow_core_derive",
+]
+
+[[package]]
+name = "starflow_core_derive"
+version = "0.0.1"
+dependencies = [
+ "proc-macro-crate",
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
+]
 
 [[package]]
 name = "starflow_math"

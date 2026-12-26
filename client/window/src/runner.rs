@@ -1,3 +1,5 @@
+use std::marker::PhantomData;
+
 use thiserror::Error;
 use winit::{
     application::ApplicationHandler,
@@ -7,20 +9,22 @@ use winit::{
     window::WindowId
 };
 
-use starflow_core::{App, AppExit, AppInit, AppRunner};
+use starflow_core::app::{App, AppExit, AppInit, AppRunner};
 use starflow_utils::default;
 
 use crate::Window;
 
 
 /// Single window [`AppRunner`]
-pub struct WindowedRunner;
-impl AppRunner for WindowedRunner {
+pub struct WindowedRunner<A>(PhantomData<fn() -> A>);
+
+impl<A> AppRunner<A> for WindowedRunner<A>
+where A: AppInit<Window>
+{
     type Input = Window;
     type Error = PlatformError;
 
-    fn run<A>() -> AppExit<A::Error, Self::Error>
-    where A: AppInit<Self::Input> {
+    fn run() -> AppExit<A::Error, Self::Error> {
         let event_loop = match EventLoop::new() {
             Ok(event_loop) => event_loop,
             Err(e) => return AppExit::RunnerError(PlatformError::InitEventLoop(e))
