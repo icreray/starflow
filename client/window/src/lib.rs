@@ -1,3 +1,4 @@
+mod converters;
 mod runner;
 
 pub use runner::{PlatformError, WindowedRunner};
@@ -5,6 +6,8 @@ pub use runner::{PlatformError, WindowedRunner};
 use std::sync::Arc;
 
 use derive_more::Deref;
+
+use starflow_utils::Size2;
 
 
 pub type WinitWindow = winit::window::Window;
@@ -20,4 +23,6 @@ impl Window {
             window: Arc::new(window)
         }
     }
+
+    pub fn inner_size(&self) -> Size2<u32> { self.window.inner_size().into() }
 }

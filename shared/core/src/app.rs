@@ -26,8 +26,7 @@ where A: AppInit<Self::Input>
     type Input;
     type Error;
 
-    fn run() -> AppExit<A::Error, Self::Error>
-    where A: AppInit<Self::Input>;
+    fn run() -> AppExit<A::Error, Self::Error>;
 }
 
 

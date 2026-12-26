@@ -11,6 +11,7 @@ starflow-core.workspace = true
 starflow-math = { workspace = true, features = ["encase"]}
 starflow-utils.workspace = true
 
+starflow-input.workspace = true
 starflow-render = { workspace = true, features = ["encase", "winit", "serde"] }
 starflow-window.workspace = true
 

@@ -4,22 +4,24 @@ use thiserror::Error;
 use winit::{
     application::ApplicationHandler,
     error::{EventLoopError, OsError},
-    event::WindowEvent,
+    event::{ElementState, KeyEvent, WindowEvent},
     event_loop::{ActiveEventLoop, ControlFlow, EventLoop},
+    keyboard::PhysicalKey,
     window::WindowId
 };
 
 use starflow_core::app::{App, AppExit, AppInit, AppRunner};
+use starflow_input::{InputTracker, WithInput};
 use starflow_utils::default;
 
-use crate::Window;
+use crate::{Window, converters};
 
 
 /// Single window [`AppRunner`]
 pub struct WindowedRunner<A>(PhantomData<fn() -> A>);
 
 impl<A> AppRunner<A> for WindowedRunner<A>
-where A: AppInit<Window>
+where A: AppInit<Window> + WithInput
 {
     type Input = Window;
     type Error = PlatformError;
@@ -65,7 +67,7 @@ impl<A: App> Default for AppHandler<A> {
 }
 
 impl<A> ApplicationHandler for AppHandler<A>
-where A: AppInit<Window>
+where A: AppInit<Window> + WithInput
 {
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
         if self.app.is_none() {
@@ -101,6 +103,34 @@ where A: AppInit<Window>
 
         match event {
             WindowEvent::CloseRequested => event_loop.exit(),
+            WindowEvent::KeyboardInput {
+                event:
+                    KeyEvent {
+                        physical_key: PhysicalKey::Code(code),
+                        state,
+                        ..
+                    },
+                ..
+            } => match state {
+                ElementState::Pressed => {
+                    app.input_mut().press_key(converters::convert_key(code))
+                }
+                ElementState::Released => {
+                    app.input_mut().release_key(converters::convert_key(code))
+                }
+            },
+            WindowEvent::CursorMoved { position, .. } => {
+                let (x, y) = position.into();
+                app.input_mut().move_cursor((x, y).into());
+            }
+            WindowEvent::MouseInput { state, button, .. } => match state {
+                ElementState::Pressed => app
+                    .input_mut()
+                    .press_mouse_button(converters::convert_mouse_button(button)),
+                ElementState::Released => app
+                    .input_mut()
+                    .release_mouse_button(converters::convert_mouse_button(button))
+            },
             WindowEvent::RedrawRequested => {
                 if let Err(e) = app.update() {
                     self.exit = AppExit::Error(e);
@@ -109,5 +139,14 @@ where A: AppInit<Window>
             }
             _ => {}
         }
+    }
+
+    fn about_to_wait(&mut self, _event_loop: &ActiveEventLoop) {
+        let Some(app) = &mut self.app
+        else {
+            return;
+        };
+
+        app.input_mut().end_frame();
     }
 }

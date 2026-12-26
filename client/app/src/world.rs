@@ -6,7 +6,7 @@ use crate::{
 
 #[derive(Default)]
 pub struct World {
-    camera: Camera
+    pub camera: Camera
 }
 
 impl World {

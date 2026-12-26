@@ -25,12 +25,14 @@ starflow-core = { path = "shared/core" }
 starflow-math = { path = "shared/math" }
 starflow-utils = { path = "shared/utils" }
 
+starflow-input = { path = "client/input" }
 starflow-render = { path = "client/render" }
 starflow-window = { path = "client/window" }
 
 # Core & Diagnostic
 anyhow = "1.0" 
 derive_more = "2.1"
+strum = "0.28"
 thiserror = "2.0"
 tracing = "0.1"
 

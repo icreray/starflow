@@ -5,10 +5,16 @@ mod world;
 use thiserror::Error;
 
 use starflow_core::app::{self, App, AppExit, AppInit, AppRunner};
+use starflow_input::{InputState, impl_with_input, keyboard::Key};
+use starflow_math::{
+    direction::Dir3,
+    quaternion::Quat,
+    vector::{Vec2, vec2}
+};
 use starflow_render::{
     Renderer, RendererCreateError, SurfaceError, bind_group::BindGroupError
 };
-use starflow_utils::default;
+use starflow_utils::{Size2, default};
 use starflow_window::{Window, WindowedRunner};
 
 use crate::{
@@ -19,12 +25,13 @@ use crate::{
 
 #[derive(app::With)]
 struct ClientApp {
-    #[allow(unused)]
     window: Window,
+    input: InputState,
     renderer: Renderer,
     render_state: RenderState,
     world: World
 }
+impl_with_input!(ClientApp, InputState);
 
 impl AppInit<Window> for ClientApp {
     fn try_new(window: Window) -> Result<Self, ClientAppError> {
@@ -32,6 +39,7 @@ impl AppInit<Window> for ClientApp {
         let (renderer, resources) = initialize_renderer(&window)?;
         Ok(Self {
             window,
+            input: default(),
             renderer,
             render_state: RenderState::with_resources(resources),
             world: default()
@@ -43,13 +51,45 @@ impl App for ClientApp {
     type Error = ClientAppError;
 
     fn update(&mut self) -> Result<(), Self::Error> {
+        self.handle_input();
         self.world.extract(&mut self.render_state);
         self.render_state.prepare(self.renderer.prepare());
         self.renderer.render()?;
+        self.window.request_redraw();
         Ok(())
     }
 }
 
+impl ClientApp {
+    fn handle_input(&mut self) {
+        // Camera WASD:
+        let camera = &mut self.world.camera;
+        if self.input.keyboard.is_just_pressed(Key::W) {
+            camera.eye += *camera.dir;
+        }
+        if self.input.keyboard.is_just_pressed(Key::S) {
+            camera.eye -= *camera.dir;
+        }
+        let left = camera.left();
+        if self.input.keyboard.is_just_pressed(Key::A) {
+            camera.eye += *left;
+        }
+        if self.input.keyboard.is_just_pressed(Key::D) {
+            camera.eye -= *left;
+        }
+
+        // Camera drag:
+        let Size2 { width, height } = self.window.inner_size();
+        let delta =
+            self.input.mouse.delta().as_vec2() / vec2(width as f32, height as f32);
+        if delta != Vec2::ZERO {
+            let yaw = Quat::from_rotation_y(delta.x);
+            let pitch = Quat::from_axis_angle(*left, -delta.y);
+            let rotation = pitch * yaw;
+            camera.dir = Dir3::new_normalize(rotation * *camera.dir);
+        }
+    }
+}
 
 fn main() -> anyhow::Result<()> {
     init_tracing();
