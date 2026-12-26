@@ -1971,6 +1971,7 @@ name = "starflow_app"
 version = "0.0.1"
 dependencies = [
  "anyhow",
+ "bytemuck",
  "encase",
  "futures-lite",
  "ron",

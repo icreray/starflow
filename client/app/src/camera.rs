@@ -29,7 +29,7 @@ impl Default for Camera {
 }
 
 impl Camera {
-    pub fn left(&self) -> Dir3 { Dir3::new_normalize(self.up.cross(*self.dir)) }
+    pub fn left(&self) -> Dir3 { Dir3::new_normalize(self.dir.cross(*self.up)) }
 
     pub fn to_view(&self) -> Mat4 {
         camera::view::look_to_mat4(self.eye, *self.dir, *self.up)

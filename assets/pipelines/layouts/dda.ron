@@ -1,3 +1,7 @@
 PipelineLayout(
-    bind_group_layouts: [Some("camera"), Some("frame_output")]
+    bind_group_layouts: [
+        Some("camera"),
+        Some("frame_output"),
+        Some("voxel_world")
+    ]
 )

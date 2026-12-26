@@ -14,7 +14,11 @@ use starflow_utils::{
     mark_as_multiregistry
 };
 
-use crate::surface::Surface;
+use crate::{
+    asset::BindGroupLayouts,
+    bind_group::{BindGroups, BindingEntry},
+    surface::Surface
+};
 
 
 pub struct RenderResourcesInit<'a> {
@@ -236,15 +240,15 @@ impl Default for SamplerDescriptor {
 // Prepare
 
 pub struct PrepareContext<'a> {
-    pub(crate) resources: &'a mut RenderResources,
-    pub(crate) surface: &'a mut Surface,
+    pub resources: &'a mut RenderResources,
+    pub(crate) bind_groups: &'a mut BindGroups,
+    pub(crate) bind_group_layouts: &'a Registry<BindGroupLayouts>,
     pub(crate) device: &'a Device,
-    pub(crate) queue: &'a Queue
+    pub(crate) queue: &'a Queue,
+    pub(crate) surface: &'a mut Surface
 }
 
 impl<'a> PrepareContext<'a> {
-    pub fn resources(&self) -> &RenderResources { &self.resources }
-
     pub fn write_buffer(
         &self,
         buffer: Handle<Buffers>,
@@ -288,6 +292,22 @@ impl<'a> PrepareContext<'a> {
 
     pub fn resize_surface(&mut self, new_size: Size2<NonZeroU32>) {
         self.surface.resize(self.device, new_size);
+    }
+
+    pub fn recreate_bind_group(
+        &mut self,
+        bind_group: Handle<BindGroups>,
+        layout: Handle<BindGroupLayouts>,
+        entries: &[BindingEntry]
+    ) {
+        let layout = &self.bind_group_layouts[layout];
+        let entries: Box<_> = entries.iter().map(|e| e.to_wgpu(self.resources)).collect();
+        self.bind_groups[bind_group] =
+            self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+                label: None, // TODO: Add way to preserve handles
+                layout,
+                entries: &entries
+            });
     }
 }
 

@@ -1,5 +1,6 @@
 mod camera;
 mod render;
+mod voxel;
 mod world;
 
 use thiserror::Error;
@@ -19,6 +20,7 @@ use starflow_window::{CursorGrabMode, Window, WindowEvents, WindowedRunner};
 
 use crate::{
     render::{AssetLoadError, RenderState, initialize_renderer},
+    voxel::gen_demo_world,
     world::World
 };
 
@@ -38,13 +40,17 @@ impl AppInit<Window> for ClientApp {
     fn try_new(window: Window) -> Result<Self, ClientAppError> {
         window.set_title("Starflow");
         let (renderer, resources) = initialize_renderer(&window)?;
+
+        let mut world = World::default();
+        gen_demo_world(&mut world.voxels);
+
         Ok(Self {
             window,
             window_events: default(),
             input: default(),
             renderer,
-            render_state: RenderState::with_resources(resources),
-            world: default()
+            render_state: RenderState::new(resources),
+            world
         })
     }
 }
@@ -55,8 +61,11 @@ impl App for ClientApp {
     fn update(&mut self) -> Result<(), Self::Error> {
         self.handle_input();
         self.world.extract(&mut self.render_state);
-        self.render_state
-            .prepare(self.renderer.prepare(), &self.window_events);
+        self.render_state.prepare(
+            self.renderer.prepare(),
+            &self.window_events,
+            &self.world.voxels
+        );
         self.renderer.render()?;
         self.window.request_redraw();
         Ok(())
@@ -77,19 +86,26 @@ impl ClientApp {
 
         // Camera WASD:
         let camera = &mut self.world.camera;
-        if self.input.keyboard.is_just_pressed(Key::W) {
+        if self.input.keyboard.is_pressed(Key::W) {
             camera.eye += *camera.dir;
         }
-        if self.input.keyboard.is_just_pressed(Key::S) {
+        if self.input.keyboard.is_pressed(Key::S) {
             camera.eye -= *camera.dir;
         }
         let left = camera.left();
-        if self.input.keyboard.is_just_pressed(Key::A) {
+        if self.input.keyboard.is_pressed(Key::A) {
             camera.eye += *left;
         }
-        if self.input.keyboard.is_just_pressed(Key::D) {
+        if self.input.keyboard.is_pressed(Key::D) {
             camera.eye -= *left;
         }
+        if self.input.keyboard.is_pressed(Key::Space) {
+            camera.eye += *camera.up;
+        }
+        if self.input.keyboard.is_pressed(Key::ShiftLeft) {
+            camera.eye -= *camera.up;
+        }
+
 
         // Camera drag:
         let Size2 { width, height } = self.window.inner_size();

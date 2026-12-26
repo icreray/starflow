@@ -1,12 +1,14 @@
 use crate::{
     camera::Camera,
-    render::{IntoExtracted, RenderState}
+    render::{IntoExtracted, RenderState},
+    voxel::VoxelWorld
 };
 
 
 #[derive(Default)]
 pub struct World {
-    pub camera: Camera
+    pub camera: Camera,
+    pub voxels: VoxelWorld
 }
 
 impl World {

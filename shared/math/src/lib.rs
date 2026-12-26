@@ -27,8 +27,8 @@ pub mod vector {
             i16vec2 as vec2i16, i16vec3 as vec3i16, i16vec4 as vec4i16
         },
         i32::{
-            IVec2 as Vec2I32, IVec3 as Vec3I32, IVec4 as Vec4I32, ivec2 as vec2i32,
-            ivec3 as vec3i32, ivec4 as vec4i32
+            IVec2 as Vec2I, IVec3 as Vec3I, IVec4 as Vec4I, ivec2 as vec2i,
+            ivec3 as vec3i, ivec4 as vec4i
         },
         i64::{
             I64Vec2 as Vec2I64, I64Vec3 as Vec3I64, I64Vec4 as Vec4I64,
@@ -43,8 +43,8 @@ pub mod vector {
             u16vec2 as vec2u16, u16vec3 as vec3u16, u16vec4 as vec4u16
         },
         u32::{
-            UVec2 as Vec2U32, UVec3 as Vec3U32, UVec4 as Vec4U32, uvec2 as vec2u32,
-            uvec3 as vec3u32, uvec4 as vec4u32
+            UVec2 as Vec2U, UVec3 as Vec3U, UVec4 as Vec4U, uvec2 as vec2u,
+            uvec3 as vec3u, uvec4 as vec4u
         },
         u64::{
             U64Vec2 as Vec2U64, U64Vec3 as Vec3U64, U64Vec4 as Vec4U64,

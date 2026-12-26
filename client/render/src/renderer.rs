@@ -83,6 +83,8 @@ impl Renderer {
     pub fn prepare(&mut self) -> resources::PrepareContext<'_> {
         resources::PrepareContext {
             resources: &mut self.resources,
+            bind_groups: &mut self.bind_groups,
+            bind_group_layouts: &self.assets.get_registry(),
             surface: &mut self.surface,
             device: &self.ctx.device,
             queue: &self.ctx.queue

@@ -5,17 +5,17 @@ struct VertexOutput {
 
 
 @vertex
-fn vs_main(@builtin(vertex_index) vertex_index: u32) -> VertexOutput {
-    const pos = array<vec2<f32>, 3>(
-        vec2<f32>(-1.0, -1.0),
-        vec2<f32>( 3.0, -1.0),
-        vec2<f32>(-1.0,  3.0)
+fn vs_main(@builtin(vertex_index) index: u32) -> VertexOutput {
+    let ndc = vec2f(
+        f32(i32(index & 1u) * 4 - 1),
+        f32(i32(index & 2u) * 2 - 1)
     );
 
-    let p = pos[vertex_index];
-
     return VertexOutput(
-        vec4<f32>(p, 0.0, 1.0),
-        p * 0.5 + 0.5
+        vec4f(ndc, 0.0, 1.0),
+        vec2f(
+            (ndc.x + 1.0) * 0.5,
+            (1.0 - ndc.y) * 0.5
+        )
     );
 }

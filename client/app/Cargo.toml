@@ -8,7 +8,7 @@ workspace = true
 
 [dependencies]
 starflow-core.workspace = true
-starflow-math = { workspace = true, features = ["encase"]}
+starflow-math = { workspace = true, features = ["bytemuck", "encase"] }
 starflow-utils.workspace = true
 
 starflow-input.workspace = true
@@ -19,6 +19,7 @@ tracing.workspace = true
 tracing-subscriber = { version = "0.3.24", features = ["env-filter", "fmt"] }
 
 anyhow.workspace = true
+bytemuck.workspace = true
 encase.workspace = true
 serde.workspace = true
 thiserror.workspace = true
