@@ -34,6 +34,10 @@ pub mod vector {
             I64Vec2 as Vec2I64, I64Vec3 as Vec3I64, I64Vec4 as Vec4I64,
             i64vec2 as vec2i64, i64vec3 as vec3i64, i64vec4 as vec4i64
         },
+        isize::{
+            ISizeVec2 as Vec2ISize, ISizeVec3 as Vec3ISize, ISizeVec4 as Vec4ISize,
+            isizevec2 as vec2isize, isizevec3 as vec3isize, isizevec4 as vec4isize
+        },
         u8::{
             U8Vec2 as Vec2U8, U8Vec3 as Vec3U8, U8Vec4 as Vec4U8, u8vec2 as vec2u8,
             u8vec3 as vec3u8, u8vec4 as vec4u8
@@ -49,8 +53,13 @@ pub mod vector {
         u64::{
             U64Vec2 as Vec2U64, U64Vec3 as Vec3U64, U64Vec4 as Vec4U64,
             u64vec2 as vec2u64, u64vec3 as vec3u64, u64vec4 as vec4u64
+        },
+        usize::{
+            USizeVec2 as Vec2USize, USizeVec3 as Vec3USize, USizeVec4 as Vec4USize,
+            usizevec2 as vec2usize, usizevec3 as vec3usize, usizevec4 as vec4usize
         }
     };
+
 
     pub mod bool {
         pub use glam::bool::{

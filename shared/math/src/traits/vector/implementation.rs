@@ -112,6 +112,9 @@ impl_vector!(i32 => {
 impl_vector!(i64 => {
     (Vec2I64, 2, Vec2B), (Vec3I64, 3, Vec3B), (Vec4I64, 4, Vec4B)
 });
+impl_vector!(isize => {
+    (Vec2ISize, 2, Vec2B), (Vec3ISize, 3, Vec3B), (Vec4ISize, 4, Vec4B)
+});
 impl_vector!(u8 => {
     (Vec2U8, 2, Vec2B), (Vec3U8, 3, Vec3B), (Vec4U8, 4, Vec4B)
 });
@@ -123,6 +126,9 @@ impl_vector!(u32 => {
 });
 impl_vector!(u64 => {
     (Vec2U64, 2, Vec2B), (Vec3U64, 3, Vec3B), (Vec4U64, 4, Vec4B)
+});
+impl_vector!(usize => {
+    (Vec2USize, 2, Vec2B), (Vec3USize, 3, Vec3B), (Vec4USize, 4, Vec4B)
 });
 
 
@@ -202,10 +208,12 @@ impl_vector_x!(
     (Vec2I16 => Vec3I16 => Vec4I16),
     (Vec2I => Vec3I => Vec4I),
     (Vec2I64 => Vec3I64 => Vec4I64),
+    (Vec2ISize => Vec3ISize => Vec4ISize),
     (Vec2U8 => Vec3U8 => Vec4U8),
     (Vec2U16 => Vec3U16 => Vec4U16),
     (Vec2U => Vec3U => Vec4U),
-    (Vec2U64 => Vec3U64 => Vec4U64)
+    (Vec2U64 => Vec3U64 => Vec4U64),
+    (Vec2USize => Vec3USize => Vec4USize)
 );
 impl_vector_x!(@d3 Vec2 => Vec3A => Vec4);
 
@@ -262,8 +270,9 @@ macro_rules! impl_signed_vector {
 }
 
 impl_signed_vector!(
-    Vec2I8, Vec2I16, Vec2I, Vec2I64, Vec2, Vec2D, Vec3I8, Vec3I16, Vec3I, Vec3I64, Vec3,
-    Vec3A, Vec3D, Vec4I8, Vec4I16, Vec4I, Vec4I64, Vec4, Vec4D
+    Vec2I8, Vec2I16, Vec2I, Vec2I64, Vec2ISize, Vec2, Vec2D, Vec3I8, Vec3I16, Vec3I,
+    Vec3I64, Vec3ISize, Vec3, Vec3A, Vec3D, Vec4I8, Vec4I16, Vec4I, Vec4I64, Vec4ISize,
+    Vec4, Vec4D
 );
 
 
@@ -372,5 +381,13 @@ macro_rules! impl_int_vector {
     }
 }
 
-impl_int_vector!(signed: Vec2I8, Vec2I16, Vec2I, Vec2I64);
-impl_int_vector!(unsigned: Vec2U8, Vec2U16, Vec2U, Vec2U64);
+impl_int_vector!(signed:
+    Vec2I8, Vec2I16, Vec2I, Vec2I64, Vec2ISize,
+    Vec3I8, Vec3I16, Vec3I, Vec3I64, Vec3ISize,
+    Vec4I8, Vec4I16, Vec4I, Vec4I64, Vec4ISize
+);
+impl_int_vector!(unsigned:
+    Vec2U8, Vec2U16, Vec2U, Vec2U64, Vec2USize,
+    Vec3U8, Vec3U16, Vec3U, Vec3U64, Vec3USize,
+    Vec4U8, Vec4U16, Vec4U, Vec4U64, Vec4USize
+);
