@@ -69,8 +69,6 @@ impl<T: Ord + Copy> Size2<T> {
 }
 
 
-use std::ops::Div;
-
 #[allow(unused)]
 #[cfg(feature = "winit")]
 pub use winit::*;

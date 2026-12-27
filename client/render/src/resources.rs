@@ -1,8 +1,9 @@
-use std::num::NonZeroU32;
+use std::num::{NonZeroU32, NonZeroU64};
 
 pub use wgpu::{
     AddressMode, BufferAddress, BufferUsages, CompareFunction, FilterMode,
-    MipmapFilterMode, SamplerBorderColor, TextureFormat, TextureUsages
+    MipmapFilterMode, QueueWriteBufferView, SamplerBorderColor, TextureFormat,
+    TextureUsages
 };
 
 use wgpu::{Device, Extent3d, Queue, TextureDimension};
@@ -257,6 +258,20 @@ impl<'a> PrepareContext<'a> {
     ) {
         self.queue
             .write_buffer(&self.resources[buffer], offset, data);
+    }
+
+    pub fn write_buffer_with<W>(&self, buffer: Handle<Buffers>, writer: W)
+    where W: Fn(QueueWriteBufferView) {
+        let buffer = &self.resources[buffer];
+        let size = buffer.size();
+
+        if let Some(view) =
+            self.queue
+                .write_buffer_with(buffer, 0, NonZeroU64::new(size).unwrap())
+        // TODO: Return error instead of unwrap
+        {
+            writer(view);
+        }
     }
 
     #[cfg(feature = "encase")]

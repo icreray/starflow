@@ -1,12 +1,11 @@
 mod camera;
 mod render;
-mod voxel;
 mod world;
 
 use thiserror::Error;
 
 use starflow_core::app::{self, App, AppExit, AppInit, AppRunner};
-use starflow_input::{InputState, impl_with_input, keyboard::Key, mouse::MouseButton};
+use starflow_input::{InputState, impl_with_input, keyboard::Key};
 use starflow_math::{
     direction::Dir3,
     quaternion::Quat,
@@ -20,8 +19,7 @@ use starflow_window::{CursorGrabMode, Window, WindowEvents, WindowedRunner};
 
 use crate::{
     render::{AssetLoadError, RenderState, initialize_renderer},
-    voxel::gen_demo_world,
-    world::World
+    world::{World, gen_demo_world}
 };
 
 
@@ -62,11 +60,8 @@ impl App for ClientApp {
         self.handle_input();
         self.world.update(&self.window_events);
         self.world.extract(&mut self.render_state);
-        self.render_state.prepare(
-            self.renderer.prepare(),
-            &self.window_events,
-            &self.world.voxels
-        );
+        self.render_state
+            .prepare(self.renderer.prepare(), &self.window_events);
         self.renderer.render()?;
         self.window.request_redraw();
         Ok(())
@@ -118,10 +113,6 @@ impl ClientApp {
                 let rotation = pitch * yaw;
                 camera.dir = Dir3::new_normalize(rotation * *camera.dir);
             }
-        }
-
-        if self.input.mouse.buttons.is_just_pressed(MouseButton::Left) {
-            self.world.voxels.set_voxel(camera.eye.as_ivec3(), 1);
         }
     }
 }

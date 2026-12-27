@@ -60,7 +60,6 @@ pub mod vector {
         }
     };
 
-
     pub mod bool {
         pub use glam::bool::{
             BVec2 as Vec2B, BVec3 as Vec3B, BVec3A as Vec3BA, BVec4 as Vec4B,

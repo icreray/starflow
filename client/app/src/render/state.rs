@@ -1,14 +1,20 @@
 use starflow_render::{bind_group::Binding, resources};
 use starflow_utils::default;
+use starflow_voxel::{ChunkHeader, Voxel, VoxelWorld};
 use starflow_window::WindowEvents;
 
-use crate::{camera::ExtractedCamera, render::RendererHandles, voxel::VoxelWorld};
+use crate::{
+    camera::ExtractedCamera,
+    render::RendererHandles,
+    world::{ExtractedVoxelWorld, ExtractedVoxelWorldParams}
+};
 
 
 pub struct RenderState {
     handles: RendererHandles,
     pub camera: ExtractedCamera,
-    uploaded_revision: Option<u64>
+    pub voxel_world_params: ExtractedVoxelWorldParams,
+    pub voxels: ExtractedVoxelWorld
 }
 
 impl RenderState {
@@ -16,20 +22,27 @@ impl RenderState {
         Self {
             handles,
             camera: default(),
-            uploaded_revision: None
+            voxel_world_params: default(),
+            voxels: default()
         }
     }
 
     pub fn prepare(
         &mut self,
         mut prepare: resources::PrepareContext<'_>,
-        events: &WindowEvents,
-        world: &VoxelWorld
+        events: &WindowEvents
     ) {
         let res = &self.handles.resources;
         let bind = &self.handles.bind_groups;
 
         prepare.write_uniform_buffer(res.camera, &self.camera);
+
+        // FIXME: May be written once
+        prepare.write_buffer(
+            res.voxel_world_params,
+            0,
+            bytemuck::bytes_of(&self.voxel_world_params)
+        );
 
         if let Some(event) = &events.resized {
             let new_size = event.new_size.max_each(1).try_cast().unwrap();
@@ -43,27 +56,41 @@ impl RenderState {
                 Binding(1).sampler(res.frame_sampler)
             ]);
         }
-
-        // Upload voxel data only when modified.
-        if self.uploaded_revision == Some(world.revision()) {
-            return;
+        let voxels = &self.voxels;
+        if !self.voxels.dirty_chunks.is_empty() {
+            prepare.write_buffer_with(res.voxel_occupancy, |mut view| {
+                for (chunk_id, chunk) in voxels.dirty_chunks.iter() {
+                    const OCCUPANCY_SIZE: usize = VoxelWorld::CHUNK_VOXEL_COUNT / 8;
+                    let offset = usize::from(*chunk_id) * OCCUPANCY_SIZE;
+                    let occupancy =
+                        bytemuck::cast_slice::<_, u8>(&chunk.occupancy.as_raw_slice());
+                    view.slice(offset..offset + occupancy.len())
+                        .copy_from_slice(occupancy);
+                }
+            });
+            prepare.write_buffer_with(res.voxel_chunks, |mut view| {
+                for (chunk_id, chunk) in voxels.dirty_chunks.iter() {
+                    const VOXELS_SIZE: usize =
+                        VoxelWorld::CHUNK_VOXEL_COUNT * size_of::<Voxel>();
+                    let offset = usize::from(*chunk_id) * VOXELS_SIZE;
+                    let voxels = bytemuck::bytes_of(&chunk.voxels);
+                    view.slice(offset..offset + voxels.len())
+                        .copy_from_slice(voxels);
+                }
+            });
         }
-
-        prepare.write_buffer(res.brick_map, 0, bytemuck::cast_slice(world.page_table()));
-
-        if !world.brick_pool().is_empty() {
-            prepare.write_buffer(
-                res.brick_pool,
-                0,
-                bytemuck::cast_slice(world.brick_pool())
-            );
+        if !self.voxels.dirty_headers.is_empty() {
+            prepare.write_buffer_with(res.voxel_headers, |mut view| {
+                for (lod, map_id, header) in voxels.dirty_headers.iter() {
+                    let offset = (*lod as usize * VoxelWorld::MAP_CHUNK_COUNT
+                        + usize::from(*map_id))
+                        * size_of::<ChunkHeader>();
+                    let header = bytemuck::bytes_of(header);
+                    view.slice(offset..offset + header.len())
+                        .copy_from_slice(header);
+                }
+            });
         }
-
-        let origin = world.origin().extend(0);
-
-        prepare.write_buffer(res.clip_params, 0, bytemuck::cast_slice(&[origin]));
-
-        self.uploaded_revision = Some(world.revision());
     }
 }
 

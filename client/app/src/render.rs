@@ -9,6 +9,7 @@ pub use self::{
 use std::ops::Deref;
 
 use futures_lite::future;
+use strum::EnumCount;
 
 use starflow_render::{
     Renderer,
@@ -24,15 +25,18 @@ use starflow_render::{
         }
     },
     resources::{
-        AddressMode, BufferDescriptor, BufferUsages, Buffers, FilterMode,
+        AddressMode, BufferAddress, BufferDescriptor, BufferUsages, Buffers, FilterMode,
         RenderResourcesInit, SamplerDescriptor, Samplers, TextureDescriptor,
         TextureFormat, TextureUsages, Textures
     }
 };
 use starflow_utils::{Size2, collections::Handle, default};
+use starflow_voxel::{ChunkMap, LodLevel, Voxel, VoxelWorld};
 use starflow_window::Window;
 
-use crate::{ClientAppError, render::asset::load_render_assets, voxel};
+use crate::{
+    ClientAppError, render::asset::load_render_assets, world::ExtractedVoxelWorldParams
+};
 
 
 pub fn initialize_renderer(
@@ -57,11 +61,14 @@ pub struct RendererHandles {
 
 pub struct ResourceHandles {
     camera: Handle<Buffers>,
+
     frame: Handle<Textures>,
     frame_sampler: Handle<Samplers>,
-    brick_map: Handle<Buffers>,
-    brick_pool: Handle<Buffers>,
-    clip_params: Handle<Buffers>
+
+    voxel_world_params: Handle<Buffers>,
+    voxel_headers: Handle<Buffers>,
+    voxel_occupancy: Handle<Buffers>,
+    voxel_chunks: Handle<Buffers>
 }
 
 pub struct BindGroupHandles {
@@ -80,6 +87,7 @@ fn initialize_resources(mut resources: RenderResourcesInit<'_>) -> ResourceHandl
             usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
             mapped_at_creation: false
         }),
+
         frame: resources.create_texture("frame", &TextureDescriptor {
             size: resources.surface.size().into(),
             mip_level_count: 1,
@@ -94,19 +102,34 @@ fn initialize_resources(mut resources: RenderResourcesInit<'_>) -> ResourceHandl
             min_filter: FilterMode::Nearest,
             ..default()
         }),
-        brick_map: resources.create_buffer("brick_map", &BufferDescriptor {
-            size: (voxel::PAGE_ENTRIES * size_of::<u32>()) as u64,
+
+        voxel_world_params: resources.create_buffer(
+            "voxel_world_params",
+            &BufferDescriptor {
+                size: size_of::<ExtractedVoxelWorldParams>() as BufferAddress,
+                usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
+                mapped_at_creation: false
+            }
+        ),
+        voxel_headers: resources.create_buffer("voxel_headers", &BufferDescriptor {
+            size: size_of::<ChunkMap>() as BufferAddress,
             usage: BufferUsages::STORAGE | BufferUsages::COPY_DST,
             mapped_at_creation: false
         }),
-        brick_pool: resources.create_buffer("brick_pool", &BufferDescriptor {
-            size: (voxel::MAX_BRICKS * voxel::VOXELS_PER_BRICK * size_of::<u32>()) as u64,
+        voxel_occupancy: resources.create_buffer("voxel_occupancy", &BufferDescriptor {
+            size: (LodLevel::COUNT
+                * VoxelWorld::MAP_CHUNK_COUNT
+                * (VoxelWorld::CHUNK_VOXEL_COUNT >> 3))
+                as BufferAddress,
             usage: BufferUsages::STORAGE | BufferUsages::COPY_DST,
             mapped_at_creation: false
         }),
-        clip_params: resources.create_buffer("clip_params", &BufferDescriptor {
-            size: 16,
-            usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
+        voxel_chunks: resources.create_buffer("voxel_chunks", &BufferDescriptor {
+            size: (LodLevel::COUNT
+                * VoxelWorld::MAP_CHUNK_COUNT
+                * VoxelWorld::CHUNK_VOXEL_COUNT
+                * size_of::<Voxel>()) as BufferAddress,
+            usage: BufferUsages::STORAGE | BufferUsages::COPY_DST,
             mapped_at_creation: false
         })
     }
@@ -135,9 +158,10 @@ fn initialize_bind_groups(
             Binding(1).sampler(res.frame_sampler)
         ]),
         voxel_world: bind_groups.create("voxel_world", voxel_world_layout, &[
-            Binding(0).buffer(res.brick_map),
-            Binding(1).buffer(res.brick_pool),
-            Binding(2).buffer(res.clip_params)
+            Binding(0).buffer(res.voxel_world_params),
+            Binding(1).buffer(res.voxel_headers),
+            Binding(2).buffer(res.voxel_occupancy),
+            Binding(3).buffer(res.voxel_chunks)
         ])
     })
 }
@@ -145,24 +169,24 @@ fn initialize_bind_groups(
 // Graph
 
 fn initialize_graph(mut graph: RenderGraphInit<'_>) -> rasset::Result<()> {
-    graph.push_node::<DdaNode>()?;
+    graph.push_node::<VoxelTraceNode>()?;
     graph.push_node::<BlitNode>()?;
     Ok(())
 }
 
 
 #[derive(Clone, Copy)]
-struct DdaNode {
-    dda: Handle<ComputePipelines>,
+struct VoxelTraceNode {
+    trace_world: Handle<ComputePipelines>,
     camera: Handle<BindGroups>,
     frame_output: Handle<BindGroups>,
     voxel_world: Handle<BindGroups>
 }
 
-impl RenderNodeInit for DdaNode {
+impl RenderNodeInit for VoxelTraceNode {
     fn try_new(assets: &RenderAssets, bind_groups: &BindGroups) -> rasset::Result<Self> {
         Ok(Self {
-            dda: assets.handle_or_err("dda")?,
+            trace_world: assets.handle_or_err("trace_world")?,
             camera: bind_groups.handle_or_err("camera")?,
             frame_output: bind_groups.handle_or_err("frame_output")?,
             voxel_world: bind_groups.handle_or_err("voxel_world")?
@@ -170,7 +194,7 @@ impl RenderNodeInit for DdaNode {
     }
 }
 
-impl RenderNode for DdaNode {
+impl RenderNode for VoxelTraceNode {
     fn visit(&self, ctx: &mut RenderGraphContext<'_>) {
         let Size2 { width, height } = ctx.frame.size();
         let mut pass = ctx.encoder.begin_compute_pass(&ComputePassDescriptor {
@@ -178,10 +202,10 @@ impl RenderNode for DdaNode {
             timestamp_writes: None
         });
         // TODO: Write pass wrapper to pass handles without calling ctx.assets/ctx.bind_groups
-        pass.set_pipeline(&ctx.assets[self.dda]);
-        pass.set_bind_group(0, &ctx.bind_groups[self.camera], &[]);
-        pass.set_bind_group(1, &ctx.bind_groups[self.frame_output], &[]);
-        pass.set_bind_group(2, &ctx.bind_groups[self.voxel_world], &[]);
+        pass.set_pipeline(&ctx.assets[self.trace_world]);
+        pass.set_bind_group(0, &ctx.bind_groups[self.voxel_world], &[]);
+        pass.set_bind_group(1, &ctx.bind_groups[self.camera], &[]);
+        pass.set_bind_group(2, &ctx.bind_groups[self.frame_output], &[]);
         pass.dispatch_workgroups(width.div_ceil(8), height.div_ceil(8), 1);
     }
 }

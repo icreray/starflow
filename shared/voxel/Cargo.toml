@@ -1,0 +1,26 @@
+[package]
+name = "starflow-voxel"
+version = "0.0.1"
+edition = "2024"
+
+
+[lints]
+workspace = true
+
+
+[features]
+bytemuck = ["dep:bytemuck"]
+
+
+[dependencies]
+starflow-math.workspace = true
+starflow-utils.workspace = true
+
+# External
+bitvec.workspace = true
+derive_more.workspace = true
+strum.workspace = true
+thiserror.workspace = true
+
+# Optional
+bytemuck = { workspace = true, optional = true }

@@ -14,4 +14,4 @@ starflow-math.workspace = true
 starflow-utils.workspace = true
 
 strum = { workspace = true, features = ["derive"] }
-bitvec = "1.1"
+bitvec.workspace = true

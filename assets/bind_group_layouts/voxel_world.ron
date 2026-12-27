@@ -3,9 +3,9 @@ BindGroupLayout(
         (
             binding: 0,
             visibility: "COMPUTE",
-            ty: Buffer(ty: Storage(read_only: true))
+            ty: Buffer(ty: Uniform)
         ),
-        (
+         (
             binding: 1,
             visibility: "COMPUTE",
             ty: Buffer(ty: Storage(read_only: true))
@@ -13,7 +13,12 @@ BindGroupLayout(
         (
             binding: 2,
             visibility: "COMPUTE",
-            ty: Buffer(ty: Uniform)
+            ty: Buffer(ty: Storage(read_only: true))
+        ),
+        (
+            binding: 3,
+            visibility: "COMPUTE",
+            ty: Buffer(ty: Storage(read_only: true))
         )
     ]
 )

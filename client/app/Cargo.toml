@@ -10,6 +10,7 @@ workspace = true
 starflow-core.workspace = true
 starflow-math = { workspace = true, features = ["bytemuck", "encase"] }
 starflow-utils.workspace = true
+starflow-voxel = { workspace = true, features = ["bytemuck"] }
 
 starflow-input.workspace = true
 starflow-render = { workspace = true, features = ["encase", "winit", "serde"] }
@@ -22,6 +23,7 @@ anyhow.workspace = true
 bytemuck.workspace = true
 encase.workspace = true
 serde.workspace = true
+strum.workspace = true
 thiserror.workspace = true
 
 futures-lite = "2.6.1"

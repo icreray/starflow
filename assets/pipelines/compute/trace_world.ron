@@ -1,0 +1,4 @@
+ComputePipeline(
+    layout: Some("trace_world"),
+    module: "trace_world"
+)

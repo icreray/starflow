@@ -1,4 +1,0 @@
-ComputePipeline(
-    layout: Some("dda"),
-    module: "trace/dda"
-)

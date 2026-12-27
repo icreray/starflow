@@ -1955,6 +1955,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "starflow-voxel"
+version = "0.0.1"
+dependencies = [
+ "bitvec",
+ "bytemuck",
+ "derive_more",
+ "starflow-math",
+ "starflow-utils",
+ "strum",
+ "thiserror 2.0.27",
+]
+
+[[package]]
 name = "starflow-window"
 version = "0.0.1"
 dependencies = [
@@ -1981,7 +1994,9 @@ dependencies = [
  "starflow-math",
  "starflow-render",
  "starflow-utils",
+ "starflow-voxel",
  "starflow-window",
+ "strum",
  "thiserror 2.0.27",
  "tracing",
  "tracing-subscriber",
