@@ -60,9 +60,12 @@ impl App for ClientApp {
         self.handle_input();
         self.world.update(&self.window_events);
         self.world.extract(&mut self.render_state);
+        self.cleanup();
+
         self.render_state
             .prepare(self.renderer.prepare(), &self.window_events);
         self.renderer.render()?;
+
         self.window.request_redraw();
         Ok(())
     }
@@ -115,6 +118,8 @@ impl ClientApp {
             }
         }
     }
+
+    fn cleanup(&mut self) { self.world.voxels.reset_dirty(); }
 }
 
 fn main() -> anyhow::Result<()> {

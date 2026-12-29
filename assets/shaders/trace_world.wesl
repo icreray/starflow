@@ -78,14 +78,19 @@ fn intersect_world(
 // -- Main trace function --
 
 fn trace_world(ray: Ray) -> WorldHit {
-    let world_min = world.world_min.xyz;
-    let base_voxel_size = world.base_voxel_size.xyz;
-
     // World dims
+    let base_voxel_size = world.base_voxel_size.xyz;
     let base_chunk_size = base_voxel_size * f32(CHUNK_SIZE);
     let world_chunk_dims = MAP_SIZE << (LOD_COUNT - 1u);
-    let world_max = world_min +
-        base_chunk_size * f32(world_chunk_dims);
+
+    let world_half_chunks =
+        i32((MAP_SIZE << (LOD_COUNT - 1u)) / 2u);
+
+    let world_half_extent =
+        vec3f(f32(world_half_chunks)) * base_chunk_size;
+
+    let world_min = world.origin.xyz - world_half_extent;
+    let world_max = world.origin.xyz + world_half_extent;
 
     // Clip ray against world
     let aabb = intersect_world(ray, world_min, world_max);
@@ -104,15 +109,16 @@ fn trace_world(ray: Ray) -> WorldHit {
 
     var outer = dda_init(
         clipped_ray,
-        world_min,
+        world.origin.xyz,
         base_chunk_size,
         aabb.normal
     );
 
     loop {
         // Check world bounds.
-        if (any(outer.cell < vec3i(0)) ||
-            any(outer.cell >= vec3i(i32(world_chunk_dims)))) {
+        let half = vec3i(world_half_chunks);
+        if (any(outer.cell < -half) ||
+            any(outer.cell >= half)) {
             break;
         }
 
@@ -149,10 +155,15 @@ fn trace_world(ray: Ray) -> WorldHit {
         }
         else if (chunk.kind == KIND_MIXED) {
             let scale = 1u << chunk.lod;
+            
             // Coarse chunk origin in world coordinates.
-            let page = outer.cell >> vec3u(chunk.lod);
-            let chunk_min = world_min +
-                vec3f(page) * base_chunk_size * f32(scale);
+           let chunk_base_pos =
+                (chunk.page - vec3i(i32(MAP_SIZE / 2u)))
+                * i32(scale);
+
+            let chunk_min = world.origin.xyz +
+                vec3f(chunk_base_pos) * base_chunk_size;
+
             let voxel_size = base_voxel_size * f32(scale);
             var local_ray = clipped_ray;
             local_ray.origin = ray_point_at(
@@ -232,6 +243,34 @@ var<uniform> camera: Camera;
 @group(2) @binding(0)
 var output_texture: texture_storage_2d<rgba16float, write>;
 
+fn trace_color(ray: Ray) -> vec3f {
+    const SKY_COLOR: vec3f = vec3f(0.05, 0.05, 0.15);
+    const LIGHT_COLOR: vec3f = vec3f(0.8, 0.7 ,0.3);
+    const LIGHT_POS: vec3f = vec3f(1e3, 1e5, 1e5);
+
+    let hit = trace_world(ray);
+    if (!hit.hit) {
+        return SKY_COLOR;
+    }
+
+    let normal = vec3f(hit.normal);
+    let base_color = material_color(hit.voxel);
+    
+    let ambient = 0.05;
+    let light_dir = normalize(LIGHT_POS - hit.position);
+    let diffuse = LIGHT_COLOR * max(dot(normal, light_dir), 0.0);
+
+    let shininess = 32.0;
+    let h = normalize(light_dir - ray.direction);
+    let specular = LIGHT_COLOR * pow(max(dot(normal, h), 0.0), shininess) * 0.5;
+
+    let freshnel = pow(1.0 - max(dot(normal, -ray.direction), 0.0), 3.0) * 0.2;
+    let rim = LIGHT_COLOR * freshnel;
+
+    return base_color * (ambient + diffuse) + specular + rim;
+}
+
+
 @compute @workgroup_size(WG_X, WG_Y)
 fn main(@builtin(global_invocation_id) id: vec3u) {
     let screen_size = textureDimensions(output_texture);
@@ -243,21 +282,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
         uv
     );
 
-    let hit = trace_world(ray);
-    var color = vec3f(0.02, 0.01, 0.05);
-
-    if (hit.hit) {
-        var normal = vec3f(hit.normal);
-        let light_dir = normalize(
-            vec3f(-0.4, 0.8, 0.3)
-        );
-        let diffuse = max(
-            dot(normal, light_dir),
-            0.0
-        );
-        let base = material_color(hit.voxel);
-        color = base * (0.2 + 0.8 * diffuse);
-    }
+    var color = trace_color(ray);
 
     textureStore(
         output_texture,
@@ -270,8 +295,9 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
 fn material_color(material: u32) -> vec3f {
     switch material {
         case 1u: { return vec3f(0.3, 0.3, 0.3); }
-        case 2u: { return vec3f(0.5, 0.5, 0.8); }
-        case 3u: { return vec3f(0.8, 0.3, 0.3); }
+        case 2u: { return vec3f(0.9, 0.3, 0.2); }
+        case 3u: { return vec3f(0.3, 0.9, 0.3); }
+        case 4u: { return vec3f(0.8, 0.8, 0.8); }
         default: { return vec3f(0.5, 0.5, 0.5); }
     }
 }

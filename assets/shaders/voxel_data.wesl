@@ -34,7 +34,7 @@ override KIND_MIXED: u32 = 3u;
 // -- Data structures --
 
 struct WorldParams {
-    world_min: vec4f,
+    origin: vec4f,
     base_voxel_size: vec4f,
 }
 
@@ -53,7 +53,8 @@ struct ChunkVoxels {
 struct ChunkRef {
     kind: u32,
     id: u32,
-    lod: u32
+    lod: u32,
+    page: vec3i
 }
 
 
@@ -102,7 +103,7 @@ fn get_voxel(chunk_id: u32, voxel_id: u32) -> u32 {
 fn load_voxel(chunk_id: u32, cell: vec3i) -> u32 {
     let voxel_id = voxel_index(vec3u(cell));
     if (is_voxel_occupied(chunk_id, voxel_id)) {
-        return get_voxel(chunk_id, voxel_id);;
+        return get_voxel(chunk_id, voxel_id);
     }
     return 0u;
 }
@@ -112,7 +113,7 @@ fn load_voxel(chunk_id: u32, cell: vec3i) -> u32 {
 
 fn find_chunk(base_page: vec3i) -> ChunkRef {
     for (var lod = 0u; lod < 4u; lod++) {
-        let page = base_page >> vec3u(lod);
+        let page = (base_page >> vec3u(lod)) + vec3i(i32(MAP_SIZE / 2));
 
         if (any(page < vec3i(0)) ||
             any(page >= vec3i(16))) {
@@ -141,9 +142,10 @@ fn find_chunk(base_page: vec3i) -> ChunkRef {
         return ChunkRef(
             kind,
             header & PAYLOAD_MASK,
-            lod
+            lod,
+            page
         );
     }
 
-    return ChunkRef(KIND_MISSING, 0u, 0u);
+    return ChunkRef(KIND_MISSING, 0u, 0u, vec3i(0));
 }

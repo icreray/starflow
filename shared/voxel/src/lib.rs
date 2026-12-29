@@ -4,7 +4,10 @@ use derive_more::Deref;
 use strum::{EnumCount, EnumIter, IntoEnumIterator};
 use thiserror::Error;
 
-use starflow_math::{traits::vector::Vector, vector::Vec3USize};
+use starflow_math::{
+    traits::vector::Vector,
+    vector::{Vec3I, Vec3USize}
+};
 use starflow_utils::default;
 
 
@@ -182,6 +185,10 @@ impl VoxelWorld {
     pub fn reset_dirty(&mut self) {
         self.dirty_headers.clear();
         self.dirty_chunks.clear()
+    }
+
+    pub fn chunk_mut(&mut self, idx: ChunkIndex) -> &mut Chunk {
+        &mut self.chunk_pool[*idx as usize]
     }
 }
 
@@ -372,20 +379,34 @@ impl Voxel {
 // World-space voxel coords
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Deref)]
-pub struct WorldChunkPos(Vec3USize);
+pub struct WorldChunkPos(Vec3I);
 
 impl WorldChunkPos {
     pub const SIZE: usize = VoxelWorld::MAP_SIZE << (LodLevel::COUNT - 1);
+    pub const HALF_SIZE: usize = Self::SIZE / 2;
 
-    pub fn try_new(pos: Vec3USize) -> Option<Self> {
-        if pos.cmplt(Vector::splat(Self::SIZE)).all() {
-            return Some(Self(pos));
+    pub fn try_new(pos: Vec3I) -> Option<Self> {
+        let half = Vec3I::splat(Self::HALF_SIZE as i32);
+        // TODO: aabb.contains
+        if pos.cmpge(-half).all() && pos.cmplt(half).all() {
+            Some(Self(pos))
         }
-        None
+        else {
+            None
+        }
     }
 
     pub fn at_lod(self, lod: LodLevel) -> Option<ChunkPos> {
-        ChunkPos::try_new(self.0 >> lod as u32)
+        let size = Vec3I::splat(VoxelWorld::MAP_SIZE as i32);
+        let half = Vec3I::splat(VoxelWorld::MAP_SIZE as i32 / 2);
+
+        let local = (self.0 >> lod as u32) + half;
+        // TODO: aabb.contains
+        if local.cmplt(Vec3I::ZERO).any() || local.cmpge(size).any() {
+            return None;
+        }
+
+        Some(ChunkPos::new_unchecked(local.as_usizevec3()))
     }
 }
 
@@ -408,4 +429,32 @@ pub struct ResolvedChunk {
     pub lod: LodLevel,
     pub index: MapIndex,
     pub kind: ChunkKind
+}
+
+
+use bitvec::bitarr;
+
+impl Chunk {
+    pub fn new_air() -> Self {
+        Self {
+            occupancy: bitarr![0; VoxelWorld::CHUNK_VOXEL_COUNT],
+            voxels: [Voxel::AIR; VoxelWorld::CHUNK_VOXEL_COUNT]
+        }
+    }
+
+    pub fn filled(voxel: Voxel) -> Self {
+        Self {
+            occupancy: bitarr![1; VoxelWorld::CHUNK_VOXEL_COUNT],
+            voxels: [voxel; VoxelWorld::CHUNK_VOXEL_COUNT]
+        }
+    }
+
+    #[inline]
+    pub fn set_voxel(&mut self, x: usize, y: usize, z: usize, voxel: Voxel) {
+        let index =
+            x | (y << VoxelWorld::CHUNK_SHIFT) | (z << (VoxelWorld::CHUNK_SHIFT * 2));
+
+        self.voxels[index] = voxel;
+        self.occupancy.set(index, !voxel.is_air());
+    }
 }
