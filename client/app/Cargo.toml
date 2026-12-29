@@ -7,11 +7,11 @@ edition = "2024"
 workspace = true
 
 [dependencies]
-starflow_core = { workspace = true }
-starflow_utils = { workspace = true }
+starflow-core = { workspace = true }
+starflow-utils = { workspace = true }
 
-starflow_window = { workspace = true }
-starflow_render = { workspace = true, features = ["winit", "serde"] }
+starflow-window = { workspace = true }
+starflow-render = { workspace = true, features = ["winit", "serde"] }
 
 tracing = { workspace = true }
 tracing-subscriber = { version = "0.3.24", features = ["env-filter", "fmt"] }

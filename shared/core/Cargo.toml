@@ -1,5 +1,5 @@
 [package]
-name = "starflow_core"
+name = "starflow-core"
 version = "0.0.1"
 edition = "2024"
 
@@ -7,7 +7,7 @@ edition = "2024"
 workspace = true
 
 [features]
-derive = ["dep:starflow_core_derive"]
+derive = ["dep:starflow-core-derive"]
 
 [dependencies]
-starflow_core_derive = { path = "./derive", optional = true }
+starflow-core-derive = { path = "./derive", optional = true }

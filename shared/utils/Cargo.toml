@@ -1,7 +1,8 @@
 [package]
-name = "starflow_utils"
+name = "starflow-utils"
 version = "0.0.1"
 edition = "2024"
+
 
 [lints]
 workspace = true
@@ -12,12 +13,11 @@ winit = ["dep:winit"]
 
 
 [dependencies]
-thiserror = { workspace = true }
-derive_more = { workspace = true }
 default = "0.1.2"
-
-# Collections
+derive_more.workspace = true
 foldhash = "0.2.0"
 hashbrown = "0.17.2"
+thiserror.workspace = true
 
+# Optional
 winit = { workspace = true, optional = true }

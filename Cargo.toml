@@ -21,23 +21,24 @@ unused_must_use = "deny"
 
 
 [workspace.dependencies]
-# External
-winit =  { version = "0.30.13", default-features = false }
-wgpu = "31.0.1"
-tracing = "0.1.45"
+starflow-core = { path = "shared/core" }
+starflow-math = { path = "shared/math" }
+starflow-utils = { path = "shared/utils" }
 
-# Utilities
-derive_more = { version = "2.1.1", features = ["deref", "deref_mut", "display"] }
-serde = { version = "1.0.230", features = ["serde_derive"] }
-anyhow = "1.0.105" 
-thiserror = "2.0.21"
-bytemuck = { version = "1.25.2", features = ["derive"] }
-encase = { version = "0.13.0"}
+starflow-render = { path = "client/render" }
+starflow-window = { path = "client/window" }
 
-# Subcrates
-starflow_core = { path = "shared/core" }
-starflow_utils = { path = "shared/utils" }
-starflow_math = { path = "shared/math" }
+# Core & Diagnostic
+anyhow = "1.0" 
+derive_more = { version = "2.1" }
+thiserror = "2.0"
+tracing = "0.1"
 
-starflow_window = { path = "client/window" }
-starflow_render = { path = "client/render" }
+# Serialization & GPU Memory Layout
+bytemuck = { version = "1.25" }
+encase = { version = "0.13"}
+serde = { version = "1.0" }
+
+# Client Windowing & Graphics
+winit =  { version = "0.30", default-features = false }
+wgpu = "31.0"

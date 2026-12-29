@@ -1,17 +1,18 @@
 [package]
-name = "starflow_window"
+name = "starflow-window"
 version = "0.0.1"
 edition = "2024"
+
 
 [lints]
 workspace = true
 
 
 [dependencies]
-starflow_core = { workspace = true, features = ["derive"] }
-starflow_utils = { workspace = true}
+starflow-core = { workspace = true, features = ["derive"] }
+starflow-utils.workspace = true
 
-winit = { workspace = true }
-
-derive_more = { workspace = true }
-thiserror = { workspace = true }
+# External
+derive_more.workspace = true
+thiserror.workspace = true
+winit.workspace = true

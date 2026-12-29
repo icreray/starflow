@@ -1,5 +1,5 @@
 [package]
-name = "starflow_render"
+name = "starflow-render"
 version = "0.0.1"
 edition = "2024"
 
@@ -9,18 +9,19 @@ workspace = true
 
 
 [features]
-winit = ["dep:winit", "starflow_utils/winit"]
 serde = ["dep:serde", "wgpu/serde"]
+winit = ["dep:winit", "starflow-utils/winit"]
 
 
 [dependencies]
-wgpu = { workspace = true }
+starflow-utils.workspace = true
+
+# External
+derive_more.workspace = true
+thiserror.workspace = true
+wesl = "0.6"
+wgpu.workspace = true
+
+# Optional
 winit = { workspace = true, optional = true, features = ["rwh_06"] }
-wesl = { version = "0.6" }
-
-derive_more = { workspace = true }
-thiserror = { workspace = true }
-
-starflow_utils = { workspace = true }
-
-serde = { workspace = true, optional = true } 
+serde = { workspace = true, optional = true }
